@@ -22,10 +22,12 @@ final class FilmishUITests: XCTestCase {
         XCTAssertTrue(app.buttons["addImages"].isEnabled)
         XCTAssertFalse(app.buttons["removeAll"].isEnabled)
         XCTAssertFalse(app.buttons["createMovie"].isEnabled)
+        app.checkBoxes["fadeInToggle"].click()
+        let fadeDuration = app.textFields["Fade-in duration in seconds"]
         duration.click()
         duration.typeKey("a", modifierFlags: .command)
         duration.typeText("2,5")
-        duration.typeKey(.tab, modifierFlags: [])
+        fadeDuration.click()
         XCTAssertEqual(duration.value as? String, "2,5")
         XCTAssertTrue(app.windows.firstMatch.exists)
     }
