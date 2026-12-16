@@ -8,19 +8,19 @@
 
 /* Begin PBXBuildFile section */
 		100000000000000000000001 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000003 /* AppModel.swift */; };
-		100000000000000000000017 /* ExportControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000017 /* ExportControls.swift */; };
-		100000000000000000000016 /* ImageListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000016 /* ImageListView.swift */; };
-		100000000000000000000015 /* DurationFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000015 /* DurationFields.swift */; };
-		100000000000000000000014 /* RenderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000014 /* RenderService.swift */; };
-		100000000000000000000013 /* TimelineCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000013 /* TimelineCalculator.swift */; };
-		100000000000000000000012 /* ProcessRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000012 /* ProcessRunner.swift */; };
-		100000000000000000000011 /* ImageScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000011 /* ImageScanner.swift */; };
-		100000000000000000000010 /* ImageInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000010 /* ImageInfo.swift */; };
 		100000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000004 /* ContentView.swift */; };
 		100000000000000000000003 /* Filmish.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000005 /* Filmish.swift */; };
 		100000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000007 /* Assets.xcassets */; };
-		100000000000000000000005 /* filmish.sh in Resources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000009 /* filmish.sh */; };
+		100000000000000000000005 /* ../filmish.sh in Resources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000009 /* ../filmish.sh */; };
 		100000000000000000000006 /* ImageProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000006 /* ImageProbeTests.swift */; };
+		100000000000000000000010 /* ImageInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000010 /* ImageInfo.swift */; };
+		100000000000000000000011 /* ImageScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000011 /* ImageScanner.swift */; };
+		100000000000000000000012 /* ProcessRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000012 /* ProcessRunner.swift */; };
+		100000000000000000000013 /* TimelineCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000013 /* TimelineCalculator.swift */; };
+		100000000000000000000014 /* RenderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000014 /* RenderService.swift */; };
+		100000000000000000000015 /* DurationFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000015 /* DurationFields.swift */; };
+		100000000000000000000016 /* ImageListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000016 /* ImageListView.swift */; };
+		100000000000000000000017 /* ExportControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000017 /* ExportControls.swift */; };
 		100000000000000000000026 /* FilmishUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000026 /* FilmishUITests.swift */; };
 /* End PBXBuildFile section */
 
@@ -44,23 +44,23 @@
 /* Begin PBXFileReference section */
 		300000000000000000000001 /* Filmish.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Filmish.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		300000000000000000000002 /* FilmishTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FilmishTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		300000000000000000000022 /* FilmishUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FilmishUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		300000000000000000000003 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
-		300000000000000000000017 /* ExportControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportControls.swift; sourceTree = "<group>"; };
-		300000000000000000000016 /* ImageListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageListView.swift; sourceTree = "<group>"; };
-		300000000000000000000015 /* DurationFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationFields.swift; sourceTree = "<group>"; };
-		300000000000000000000014 /* RenderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderService.swift; sourceTree = "<group>"; };
-		300000000000000000000013 /* TimelineCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCalculator.swift; sourceTree = "<group>"; };
-		300000000000000000000012 /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
-		300000000000000000000011 /* ImageScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageScanner.swift; sourceTree = "<group>"; };
-		300000000000000000000010 /* ImageInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageInfo.swift; sourceTree = "<group>"; };
 		300000000000000000000004 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		300000000000000000000005 /* Filmish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Filmish.swift; sourceTree = "<group>"; };
 		300000000000000000000006 /* ImageProbeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageProbeTests.swift; sourceTree = "<group>"; };
-		300000000000000000000026 /* FilmishUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmishUITests.swift; sourceTree = "<group>"; };
 		300000000000000000000007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		300000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		300000000000000000000009 /* filmish.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = ../filmish.sh; sourceTree = SOURCE_ROOT; };
+		300000000000000000000009 /* ../filmish.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = ../filmish.sh; sourceTree = SOURCE_ROOT; };
+		300000000000000000000010 /* ImageInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageInfo.swift; sourceTree = "<group>"; };
+		300000000000000000000011 /* ImageScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageScanner.swift; sourceTree = "<group>"; };
+		300000000000000000000012 /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
+		300000000000000000000013 /* TimelineCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCalculator.swift; sourceTree = "<group>"; };
+		300000000000000000000014 /* RenderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderService.swift; sourceTree = "<group>"; };
+		300000000000000000000015 /* DurationFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationFields.swift; sourceTree = "<group>"; };
+		300000000000000000000016 /* ImageListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageListView.swift; sourceTree = "<group>"; };
+		300000000000000000000017 /* ExportControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportControls.swift; sourceTree = "<group>"; };
+		300000000000000000000022 /* FilmishUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FilmishUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		300000000000000000000026 /* FilmishUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmishUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -91,17 +91,17 @@
 		400000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				400000000000000000000002 /* Filmish */,
-				400000000000000000000003 /* FilmishTests */,
-				400000000000000000000023 /* FilmishUITests */,
+				400000000000000000000002 /* Sources/Filmish */,
+				400000000000000000000003 /* Tests/FilmishTests */,
+				400000000000000000000023 /* Tests/FilmishUITests */,
 				400000000000000000000004 /* Resources */,
 				400000000000000000000005 /* Packaging */,
-				300000000000000000000009 /* filmish.sh */,
+				300000000000000000000009 /* ../filmish.sh */,
 				400000000000000000000006 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		400000000000000000000002 /* Filmish */ = {
+		400000000000000000000002 /* Sources/Filmish */ = {
 			isa = PBXGroup;
 			children = (
 				300000000000000000000003 /* AppModel.swift */,
@@ -119,20 +119,12 @@
 			path = Sources/Filmish;
 			sourceTree = "<group>";
 		};
-		400000000000000000000003 /* FilmishTests */ = {
+		400000000000000000000003 /* Tests/FilmishTests */ = {
 			isa = PBXGroup;
 			children = (
 				300000000000000000000006 /* ImageProbeTests.swift */,
 			);
 			path = Tests/FilmishTests;
-			sourceTree = "<group>";
-		};
-		400000000000000000000023 /* FilmishUITests */ = {
-			isa = PBXGroup;
-			children = (
-				300000000000000000000026 /* FilmishUITests.swift */,
-			);
-			path = Tests/FilmishUITests;
 			sourceTree = "<group>";
 		};
 		400000000000000000000004 /* Resources */ = {
@@ -159,6 +151,14 @@
 				300000000000000000000022 /* FilmishUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		400000000000000000000023 /* Tests/FilmishUITests */ = {
+			isa = PBXGroup;
+			children = (
+				300000000000000000000026 /* FilmishUITests.swift */,
+			);
+			path = Tests/FilmishUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -225,7 +225,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2600;
-				LastUpgradeCheck = 2600;
+				LastUpgradeCheck = 2730;
 				TargetAttributes = {
 					600000000000000000000001 = {
 						CreatedOnToolsVersion = 26.0;
@@ -266,7 +266,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				100000000000000000000004 /* Assets.xcassets in Resources */,
-				100000000000000000000005 /* filmish.sh in Resources */,
+				100000000000000000000005 /* ../filmish.sh in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -341,17 +341,47 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"DEBUG=1",
 					"$(inherited)",
 				);
-				ARCHS = arm64;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				EXCLUDED_ARCHS = x86_64;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
@@ -360,11 +390,41 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ARCHS = arm64;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				EXCLUDED_ARCHS = x86_64;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 			};
 			name = Release;
@@ -373,9 +433,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 7;
+				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -396,9 +458,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 7;
+				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -419,8 +483,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -440,8 +506,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -460,8 +528,10 @@
 		A10000000000000000000025 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -480,8 +550,10 @@
 		A10000000000000000000026 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
