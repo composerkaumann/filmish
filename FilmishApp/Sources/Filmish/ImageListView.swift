@@ -159,9 +159,6 @@ struct ImageListView: View {
     private var imageToolbar: some View {
         HStack {
             Text("Images (\(model.images.count))")
-            Button("Add Images…") { model.chooseImages() }
-                .disabled(model.isScanning || model.isRendering)
-                .accessibilityIdentifier("addImages")
             Button("Remove All", role: .destructive) { model.removeAllImages() }
                 .disabled(model.images.isEmpty || model.isScanning || model.isRendering)
                 .help("Remove all images from the slideshow. Original files are kept.")

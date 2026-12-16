@@ -95,6 +95,10 @@ struct ContentView: View {
         HStack {
             Button("Choose Image Folder…") { model.chooseInputFolder() }
                 .accessibilityIdentifier("chooseFolder")
+            Button("Add Images…") { model.chooseImages() }
+                .disabled(model.isScanning || model.isRendering)
+                .accessibilityIdentifier("addImages")
+                .help("Hold Command while clicking to select multiple images.")
             Text(model.inputFolder?.path ?? "No folder selected")
                 .lineLimit(1)
                 .truncationMode(.middle)

@@ -18,8 +18,12 @@ final class FilmishUITests: XCTestCase {
             XCTFail("The duration field did not appear.")
             return
         }
-        XCTAssertTrue(app.buttons["chooseFolder"].isEnabled)
-        XCTAssertTrue(app.buttons["addImages"].isEnabled)
+        let folder = app.buttons["chooseFolder"]
+        let addImages = app.buttons["addImages"]
+        XCTAssertTrue(folder.isHittable)
+        XCTAssertTrue(addImages.isHittable)
+        XCTAssertEqual(folder.frame.midY, addImages.frame.midY, accuracy: 2)
+        XCTAssertGreaterThan(addImages.frame.minX, folder.frame.maxX)
         XCTAssertFalse(app.buttons["removeAll"].isEnabled)
         XCTAssertFalse(app.buttons["createMovie"].isEnabled)
         app.checkBoxes["fadeInToggle"].click()
