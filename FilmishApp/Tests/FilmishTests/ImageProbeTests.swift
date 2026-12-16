@@ -1,14 +1,15 @@
 import Foundation
+import Testing
 import XCTest
 @testable import Filmish
 
 final class ImageProbeTests: XCTestCase {
-    func testAttachedPNGDimensions() throws {
+    func testAttachedPNGDimensions() async throws {
         guard let path = ProcessInfo.processInfo.environment["PNG_TEST_DIR"] else {
             throw XCTSkip("PNG_TEST_DIR was not provided")
         }
 
-        let images = AppModel.scanFolder(URL(fileURLWithPath: path))
+        let images = try await ImageScanner.scanFolder(URL(fileURLWithPath: path))
         XCTAssertEqual(images.count, 5)
         XCTAssertTrue(images.allSatisfy(\.isReadable))
         XCTAssertTrue(images.allSatisfy { $0.width == 1080 && $0.height == 1920 })
@@ -22,7 +23,7 @@ final class ImageProbeTests: XCTestCase {
         let c = image(named: "c.png", in: folder)
         let d = image(named: "d.png", in: folder)
 
-        let result = AppModel.mergeScannedImages([d, a, c, b], preserving: [c, a, b])
+        let result = ImageScanner.mergeScannedImages([d, a, c, b], preserving: [c, a, b])
         XCTAssertEqual(result.map(\.name), ["c.png", "a.png", "b.png", "d.png"])
     }
 
@@ -33,7 +34,7 @@ final class ImageProbeTests: XCTestCase {
         configured.transitionDurationSeconds = 1.24
         configured.fixedDisplaySecondsText = "2.5"
 
-        let result = AppModel.mergeScannedImages(
+        let result = ImageScanner.mergeScannedImages(
             [image(named: "a.png", in: folder)],
             preserving: [configured]
         )
@@ -47,16 +48,17 @@ final class ImageProbeTests: XCTestCase {
     func testAlphabeticalResetUsesNaturalFileNameOrder() {
         let folder = URL(fileURLWithPath: "/tmp/order-test")
         let images = [image(named: "10.png", in: folder), image(named: "2.png", in: folder), image(named: "1.png", in: folder)]
-        XCTAssertEqual(AppModel.alphabeticallySorted(images).map(\.name), ["1.png", "2.png", "10.png"])
+        XCTAssertEqual(ImageScanner.alphabeticallySorted(images).map(\.name), ["1.png", "2.png", "10.png"])
     }
 
-    func testMovingAnImageUpdatesPlaybackOrder() {
+    @MainActor func testMovingAnImageUpdatesPlaybackOrder() {
         let folder = URL(fileURLWithPath: "/tmp/order-test")
-        var images = [image(named: "a.png", in: folder), image(named: "b.png", in: folder), image(named: "c.png", in: folder)]
+        let model = AppModel()
+        model.images = [image(named: "a.png", in: folder), image(named: "b.png", in: folder), image(named: "c.png", in: folder)]
 
-        AppModel.moveImage(&images, id: images[0].id, onto: images[2].id)
+        model.moveImages(from: IndexSet(integer: 0), to: 3)
 
-        XCTAssertEqual(images.map(\.name), ["b.png", "c.png", "a.png"])
+        XCTAssertEqual(model.images.map(\.name), ["b.png", "c.png", "a.png"])
     }
 
     func testLinkedFadeChangeUpdatesEveryImage() async {
@@ -133,13 +135,13 @@ final class ImageProbeTests: XCTestCase {
     }
 
     func testDecimalSecondsRoundToNearestFrame() {
-        XCTAssertEqual(AppModel.roundedFrames(seconds: 1.2, fps: 24), 29)
-        XCTAssertEqual(AppModel.roundedFrames(seconds: 1.2, fps: 25), 30)
-        XCTAssertEqual(AppModel.roundedFrames(seconds: 1.2, fps: 30), 36)
+        XCTAssertEqual(TimelineCalculator.roundedFrames(seconds: 1.2, fps: 24), 29)
+        XCTAssertEqual(TimelineCalculator.roundedFrames(seconds: 1.2, fps: 25), 30)
+        XCTAssertEqual(TimelineCalculator.roundedFrames(seconds: 1.2, fps: 30), 36)
     }
 
     func testFixedAndAutomaticDisplayAllocation() throws {
-        let result = AppModel.allocateHoldFrames(
+        let result = TimelineCalculator.allocateHoldFrames(
             totalFrames: 300,
             transitionFrames: 30,
             fixedDisplaySeconds: [2.0, nil, nil],
@@ -149,7 +151,7 @@ final class ImageProbeTests: XCTestCase {
     }
 
     func testEdgeFadesReduceAutomaticClearDisplayTime() throws {
-        let result = AppModel.allocateHoldFrames(
+        let result = TimelineCalculator.allocateHoldFrames(
             totalFrames: 300,
             transitionFrames: 30 + 12 + 18,
             fixedDisplaySeconds: [2.0, nil, nil],
@@ -159,7 +161,7 @@ final class ImageProbeTests: XCTestCase {
     }
 
     func testAutomaticDisplayAllocationMayDifferByOneFrame() throws {
-        let result = AppModel.allocateHoldFrames(
+        let result = TimelineCalculator.allocateHoldFrames(
             totalFrames: 101,
             transitionFrames: 20,
             fixedDisplaySeconds: [nil, nil, nil],
@@ -169,7 +171,7 @@ final class ImageProbeTests: XCTestCase {
     }
 
     func testAllFixedDisplayTimesMustExactlyFillClearBudget() {
-        let result = AppModel.allocateHoldFrames(
+        let result = TimelineCalculator.allocateHoldFrames(
             totalFrames: 300,
             transitionFrames: 30,
             fixedDisplaySeconds: [2.0, 3.0, 3.0],
@@ -179,7 +181,7 @@ final class ImageProbeTests: XCTestCase {
     }
 
     func testFixedDisplayTimesCannotConsumeAutomaticRows() {
-        let result = AppModel.allocateHoldFrames(
+        let result = TimelineCalculator.allocateHoldFrames(
             totalFrames: 100,
             transitionFrames: 20,
             fixedDisplaySeconds: [2.65, nil],
@@ -197,5 +199,353 @@ final class ImageProbeTests: XCTestCase {
             height: 100,
             probeError: nil
         )
+    }
+}
+
+
+struct StageOneTests {
+    @Test func frameLimits() {
+        for seconds in [1e20, Double.infinity, .nan, -1] {
+            #expect(TimelineCalculator.roundedFrames(seconds: seconds, fps: 30) == nil)
+        }
+        let allocation = TimelineCalculator.allocateHoldFrames(
+            totalFrames: Int.max, transitionFrames: 0,
+            fixedDisplaySeconds: [5e18, 5e18], fps: 1
+        )
+        #expect(allocation == .failure(.fixedTimesExceedAvailable))
+    }
+
+    @Test @MainActor func invalidTimesBlockPreviewAndExport() {
+        let model = AppModel()
+        let file = URL(fileURLWithPath: "/tmp/test.png")
+        model.inputFolder = file.deletingLastPathComponent()
+        model.outputURL = file.deletingPathExtension().appendingPathExtension("mp4")
+        let image = ImageInfo(name: "test.png", url: file, dimensions: "64×64",
+                              width: 64, height: 64, probeError: nil)
+        model.images = [image]
+        model.images[0].fixedDisplaySecondsText = "1e20"
+        #expect((try? model.timeline.get()) == nil)
+        #expect(!model.canRender)
+        model.images[0].fixedDisplaySecondsText = ""
+        model.durationSeconds = 1e20
+        #expect((try? model.timeline.get()) == nil)
+        #expect(!model.canRender)
+        model.durationSeconds = 3e17
+        model.fadeInEnabled = true
+        model.fadeOutEnabled = true
+        model.fadeInDurationSeconds = 2e17
+        model.fadeOutDurationSeconds = 2e17
+        #expect((try? model.timeline.get()) == nil)
+        #expect(!model.canRender)
+    }
+
+    @Test @MainActor func latestScanWins() async {
+        let model = AppModel()
+        let first = URL(fileURLWithPath: "/tmp/first")
+        let second = URL(fileURLWithPath: "/tmp/second")
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        model.inputFolder = first
+        let slow = Task {
+            await model.scanImages(in: first) { _ in
+                for await _ in gate { break }
+                return []
+            }
+        }
+        while !model.isScanning { await Task.yield() }
+        model.inputFolder = second
+        await model.scanImages(in: second) { folder in
+            [ImageInfo(name: "second.png", url: folder.appendingPathComponent("second.png"),
+                       dimensions: "64×64", width: 64, height: 64, probeError: nil)]
+        }
+        release.finish()
+        await slow.value
+        #expect(model.images.map(\.name) == ["second.png"])
+        #expect(!model.isScanning)
+    }
+}
+
+struct ReliabilityTests {
+    @Test func drainsBothStreams() async {
+        let result = await ProcessRunner.runProbe(
+            executable: URL(fileURLWithPath: "/bin/bash"),
+            arguments: ["-c", "head -c 524288 /dev/zero >&2; head -c 524288 /dev/zero"],
+            timeout: 5
+        )
+        #expect(result.status == 0)
+        #expect(result.output.utf8.count == 524288)
+        #expect(result.errorOutput.utf8.count == 524288)
+    }
+
+    @Test func probeTimeout() async {
+        let result = await ProcessRunner.runProbe(
+            executable: URL(fileURLWithPath: "/bin/sleep"), arguments: ["5"], timeout: 0.1
+        )
+        #expect(result.status == -1)
+        #expect(!result.errorOutput.isEmpty)
+    }
+
+    @Test @MainActor func failedRescanKeepsSettings() async {
+        let model = AppModel()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        model.inputFolder = folder
+        let image = ImageInfo(name: "a.png", url: folder.appendingPathComponent("a.png"),
+                              dimensions: "64×64", width: 64, height: 64, probeError: nil,
+                              fixedDisplaySecondsText: "1.5")
+        model.images = [image]
+        await model.scanImages(in: folder)
+        #expect(model.images.first?.id == image.id)
+        #expect(model.images.first?.fixedDisplaySecondsText == "1.5")
+        #expect(model.errorMessage != nil)
+        #expect(!model.isScanning)
+    }
+
+    @Test @MainActor func exportAndCancel() async throws {
+        let model = AppModel()
+        try #require(model.dependenciesAvailable)
+        let manager = FileManager.default
+        let folder = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            model.cancelRendering()
+            try? manager.removeItem(at: folder)
+        }
+        let input = folder.appendingPathComponent("test.png")
+        let output = folder.appendingPathComponent("movie.mp4")
+        let ffmpeg = try #require(ProcessRunner.ffmpegURL(named: "ffmpeg"))
+        let ffprobe = try #require(ProcessRunner.ffmpegURL(named: "ffprobe"))
+        let setup = await ProcessRunner.runProbe(executable: ffmpeg, arguments: [
+            "-v", "error", "-f", "lavfi", "-i", "color=red:s=320x240", "-frames:v", "1", input.path
+        ])
+        try #require(setup.status == 0)
+        model.inputFolder = folder
+        model.outputURL = output
+        await model.scanImages(in: folder)
+        model.durationSeconds = 1
+        model.render()
+        try #require(model.isRendering)
+        for _ in 0..<500 where model.isRendering { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(model.finishedOutput == output, "\(model.logText)")
+        let probe = await ProcessRunner.runProbe(executable: ffprobe, arguments: [
+            "-v", "error", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", output.path
+        ])
+        #expect(probe.output.trimmingCharacters(in: .whitespacesAndNewlines) == "30")
+
+        let cancelled = folder.appendingPathComponent("cancel.mp4")
+        model.outputURL = cancelled
+        for (duration, stage) in [(600.0, "Preparing image clips"), (60.0, "Encoding final MP4")] {
+            model.durationSeconds = duration
+            model.render()
+            for _ in 0..<500 where model.isRendering && !model.logText.contains(stage) {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try #require(model.logText.contains(stage), "\(model.logText)")
+            try await Task.sleep(for: .milliseconds(100))
+            try #require(model.isRendering)
+            model.durationSeconds = 600
+            model.render()
+            for _ in 0..<250 where model.isRendering && !model.logText.contains("Preparing image clips") {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try #require(model.isRendering)
+            try await Task.sleep(for: .milliseconds(100))
+            let image = try #require(model.images.first)
+            model.setFixedDisplaySecondsText("2", for: image.id)
+            model.removeImage(image.id)
+            #expect(model.images.first?.fixedDisplaySecondsText == "")
+            model.cancelRendering()
+            #expect(model.isCancelling)
+            for _ in 0..<250 where model.isRendering { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(!model.isRendering)
+            #expect(!model.isCancelling)
+            #expect(model.finishedOutput == nil)
+            #expect(model.errorMessage != nil)
+            #expect(!manager.fileExists(atPath: cancelled.path))
+            let leftovers = try manager.contentsOfDirectory(atPath: folder.path)
+            #expect(!leftovers.contains { $0.hasPrefix(".filmish.") })
+        }
+    }
+}
+
+struct TimelineExportTests {
+    @Test(arguments: [24, 25, 30], [true, false])
+    func mixedTiming(frameRate: Int, withTransition: Bool) async throws {
+        let manager = FileManager.default
+        let folder = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: folder) }
+
+        let ffmpeg = try #require(ProcessRunner.ffmpegURL(named: "ffmpeg"))
+        let ffprobe = try #require(ProcessRunner.ffmpegURL(named: "ffprobe"))
+        let worker = try #require(RenderService.workerScriptURL())
+        let setup = await ProcessRunner.runProbe(executable: ffmpeg, arguments: [
+            "-v", "error", "-f", "lavfi", "-i", "testsrc=s=64x64", "-frames:v", "3",
+            folder.appendingPathComponent("image%d.png").path
+        ])
+        try #require(setup.status == 0, "\(setup.errorOutput)")
+        var images = try await ImageScanner.scanFolder(folder)
+        try #require(images.count == 3)
+        images[0].fixedDisplaySecondsText = "0,5"
+        images[0].transitionName = withTransition ? "fade" : "none"
+        images[0].transitionDurationSeconds = 0.25
+        let calculator = TimelineCalculator(
+            durationSeconds: 3, frameRate: frameRate, fadeIn: 0.25, fadeOut: 0.25
+        )
+        let plan = try calculator.calculate(images: images, transitions: ["none", "fade"])
+        let quarter = Int((Double(frameRate) / 4).rounded())
+        let fixed = (frameRate + 1) / 2
+        let boundary = withTransition ? quarter : 0
+        let remaining = 3 * frameRate - 2 * quarter - boundary - fixed
+        #expect(plan.transitionFrames == [boundary, 0])
+        #expect(plan.holdFrames == [fixed, (remaining + 1) / 2, remaining / 2])
+        let output = folder.appendingPathComponent("mixed.mp4")
+        let service = RenderService(inputFolder: folder, outputURL: output, images: images, timeline: plan)
+        let args = service.arguments(worker: worker)
+        let holds = args.indices.filter { args[$0] == "--hold-time" }.map { args[$0 + 1] }
+        try #require(holds.count == images.count)
+        for index in images.indices {
+            let seconds = try #require(Double(holds[index]))
+            #expect(TimelineCalculator.secondsDisplay(seconds) == plan.displayTime(at: index))
+        }
+
+        let (process, lines) = try service.start(worker: worker)
+        var log = ""
+        for await line in lines { log += line }
+        try #require(process.terminationStatus == 0, "\(log)")
+        let probe = await ProcessRunner.runProbe(executable: ffprobe, arguments: [
+            "-v", "error", "-count_frames", "-show_entries", "stream=nb_read_frames",
+            "-of", "csv=p=0", output.path
+        ])
+        #expect(probe.output.trimmingCharacters(in: .whitespacesAndNewlines) == String(plan.totalFrames))
+    }
+}
+
+struct PerformanceRegressionTests {
+    @Test @MainActor func timelineTracksEdits() throws {
+        let model = AppModel()
+        let image = ImageInfo(name: "a.png", url: URL(fileURLWithPath: "/tmp/a.png"),
+                              dimensions: "64×64", width: 64, height: 64, probeError: nil)
+        model.images = [image]
+        model.durationSeconds = 2
+        #expect(try model.timeline.get().holdFrames == [60])
+        model.frameRate = 24
+        model.fadeInEnabled = true
+        model.fadeInDurationSeconds = 0.5
+        #expect(try model.timeline.get().holdFrames == [36])
+        model.images[0].fixedDisplaySecondsText = "3"
+        #expect((try? model.timeline.get()) == nil)
+        model.images[0].fixedDisplaySecondsText = "1.5"
+        #expect(try model.timeline.get().holdFrames == [36])
+    }
+
+    @Test func thumbnailsRefreshAfterRescan() async throws {
+        let manager = FileManager.default
+        let folder = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("image.png")
+        let ffmpeg = try #require(ProcessRunner.ffmpegURL(named: "ffmpeg"))
+        let cache = ThumbnailCache()
+        var rows: [ImageInfo] = []
+        for width in [160, 320] {
+            let result = await ProcessRunner.runProbe(executable: ffmpeg, arguments: [
+                "-v", "error", "-y", "-f", "lavfi", "-i", "color=blue:s=\(width)x160",
+                "-frames:v", "1", file.path
+            ])
+            try #require(result.status == 0)
+            let scan = try await ImageScanner.scanFolder(folder)
+            let previous = rows.first
+            rows = ImageScanner.mergeScannedImages(scan, preserving: rows)
+            let row = try #require(rows.first)
+            #expect(row.width == width)
+            if let previous {
+                #expect(previous.id == row.id)
+                #expect(previous.thumbnailID != row.thumbnailID)
+            }
+            let loaded = await cache.thumbnail(for: file, id: row.thumbnailID)
+            let preview = try #require(loaded)
+            #expect(preview.width == 88)
+            #expect(preview.height == 88 * 160 / width)
+            let cached = await cache.thumbnail(for: file, id: row.thumbnailID)
+            #expect(preview === cached)
+        }
+    }
+}
+
+struct InteractionTests {
+    @Test @MainActor func progressWaitsForVerification() {
+        let model = AppModel()
+        model.consumeOutput("PROGRESS 2 3\n", totalFrames: 100)
+        #expect(model.progress == 0.4)
+        model.consumeOutput("Encoding final MP4...\n", totalFrames: 100)
+        model.consumeOutput("frame=50\n", totalFrames: 100)
+        #expect(model.progress > 0.4 && model.progress < 0.95)
+        model.consumeOutput("Verifying output...\n", totalFrames: 100)
+        model.consumeOutput("PROGRESS 3 3\n", totalFrames: 100)
+        #expect(model.renderStage == .verifying)
+        #expect(model.progress == 0.95)
+    }
+
+    @Test @MainActor func keyboardReorderKeepsSelection() {
+        let model = AppModel()
+        model.images = ["a", "b", "c"].map {
+            ImageInfo(name: $0, url: URL(fileURLWithPath: "/tmp/\($0)"),
+                      dimensions: "64×64", width: 64, height: 64, probeError: nil)
+        }
+        let id = model.images[0].id
+        model.selectedImageID = id
+        #expect(!model.canMoveSelected(by: -1))
+        model.moveSelected(by: 1)
+        #expect(model.images.map(\.name) == ["b", "a", "c"])
+        #expect(model.selectedImageID == id)
+        model.moveSelected(by: -1)
+        #expect(model.images.first?.id == id)
+        model.isRendering = true
+        model.moveSelected(by: 1)
+        #expect(model.images.first?.id == id)
+    }
+}
+
+struct ImageSelectionTests {
+    @Test @MainActor func appendRescanExportAndClear() async throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let other = root.appendingPathComponent("Other folder")
+        try manager.createDirectory(at: other, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: root) }
+        let first = root.appendingPathComponent("same name.png")
+        let second = other.appendingPathComponent("same name.png")
+        let tool = try #require(ProcessRunner.ffmpegURL(named: "ffmpeg"))
+        for (url, color) in [(first, "red"), (second, "blue")] {
+            let setup = await ProcessRunner.runProbe(executable: tool, arguments: [
+                "-v", "error", "-f", "lavfi", "-i", "color=\(color):s=64x64", "-frames:v", "1", url.path
+            ])
+            try #require(setup.status == 0)
+        }
+        try manager.copyItem(at: first, to: root.appendingPathComponent("unselected.png"))
+        let model = AppModel()
+        await model.addImages([first])
+        let id = try #require(model.images.first?.id)
+        model.setFixedDisplaySecondsText("0.5", for: id)
+        await model.addImages([second, second, first, root.appendingPathComponent("ignore.txt")])
+        #expect(model.images.map(\.url) == [first, second])
+        await model.scanImages(in: root)
+        #expect(model.images.map(\.url) == [first, second])
+        #expect(model.images.first?.fixedDisplaySecondsText == "0.5")
+        model.durationSeconds = 1
+        let output = try #require(model.outputURL)
+        model.render()
+        try #require(model.isRendering)
+        model.removeAllImages()
+        #expect(model.images.count == 2)
+        for _ in 0..<500 where model.isRendering { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(model.finishedOutput == output, "\(model.logText)")
+        model.selectedImageID = id
+        model.removeAllImages()
+        #expect(model.images.isEmpty)
+        #expect(model.selectedImageID == nil)
+        #expect(!model.canRender)
+        for url in [first, second, output] {
+            #expect(manager.fileExists(atPath: url.path))
+        }
     }
 }

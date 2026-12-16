@@ -35,6 +35,20 @@
                ReferencedContainer = "container:Filmish.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "600000000000000000000022"
+               BuildableName = "FilmishUITests.xctest"
+               BlueprintName = "FilmishUITests"
+               ReferencedContainer = "container:Filmish.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -49,6 +63,15 @@
                BlueprintIdentifier = "600000000000000000000002"
                BuildableName = "FilmishTests.xctest"
                BlueprintName = "FilmishTests"
+               ReferencedContainer = "container:Filmish.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "600000000000000000000022"
+               BuildableName = "FilmishUITests.xctest"
+               BlueprintName = "FilmishUITests"
                ReferencedContainer = "container:Filmish.xcodeproj">
             </BuildableReference>
          </TestableReference>

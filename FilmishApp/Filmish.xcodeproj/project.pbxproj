@@ -8,15 +8,31 @@
 
 /* Begin PBXBuildFile section */
 		100000000000000000000001 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000003 /* AppModel.swift */; };
+		100000000000000000000017 /* ExportControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000017 /* ExportControls.swift */; };
+		100000000000000000000016 /* ImageListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000016 /* ImageListView.swift */; };
+		100000000000000000000015 /* DurationFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000015 /* DurationFields.swift */; };
+		100000000000000000000014 /* RenderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000014 /* RenderService.swift */; };
+		100000000000000000000013 /* TimelineCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000013 /* TimelineCalculator.swift */; };
+		100000000000000000000012 /* ProcessRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000012 /* ProcessRunner.swift */; };
+		100000000000000000000011 /* ImageScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000011 /* ImageScanner.swift */; };
+		100000000000000000000010 /* ImageInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000010 /* ImageInfo.swift */; };
 		100000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000004 /* ContentView.swift */; };
 		100000000000000000000003 /* Filmish.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000005 /* Filmish.swift */; };
 		100000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000007 /* Assets.xcassets */; };
 		100000000000000000000005 /* filmish.sh in Resources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000009 /* filmish.sh */; };
 		100000000000000000000006 /* ImageProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000006 /* ImageProbeTests.swift */; };
+		100000000000000000000026 /* FilmishUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000026 /* FilmishUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		200000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 700000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 600000000000000000000001;
+			remoteInfo = Filmish;
+		};
+		200000000000000000000021 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 700000000000000000000001 /* Project object */;
 			proxyType = 1;
@@ -28,10 +44,20 @@
 /* Begin PBXFileReference section */
 		300000000000000000000001 /* Filmish.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Filmish.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		300000000000000000000002 /* FilmishTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FilmishTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		300000000000000000000022 /* FilmishUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FilmishUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		300000000000000000000003 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		300000000000000000000017 /* ExportControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportControls.swift; sourceTree = "<group>"; };
+		300000000000000000000016 /* ImageListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageListView.swift; sourceTree = "<group>"; };
+		300000000000000000000015 /* DurationFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationFields.swift; sourceTree = "<group>"; };
+		300000000000000000000014 /* RenderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderService.swift; sourceTree = "<group>"; };
+		300000000000000000000013 /* TimelineCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCalculator.swift; sourceTree = "<group>"; };
+		300000000000000000000012 /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
+		300000000000000000000011 /* ImageScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageScanner.swift; sourceTree = "<group>"; };
+		300000000000000000000010 /* ImageInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageInfo.swift; sourceTree = "<group>"; };
 		300000000000000000000004 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		300000000000000000000005 /* Filmish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Filmish.swift; sourceTree = "<group>"; };
 		300000000000000000000006 /* ImageProbeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageProbeTests.swift; sourceTree = "<group>"; };
+		300000000000000000000026 /* FilmishUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmishUITests.swift; sourceTree = "<group>"; };
 		300000000000000000000007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		300000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		300000000000000000000009 /* filmish.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = ../filmish.sh; sourceTree = SOURCE_ROOT; };
@@ -52,6 +78,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		500000000000000000000025 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -60,6 +93,7 @@
 			children = (
 				400000000000000000000002 /* Filmish */,
 				400000000000000000000003 /* FilmishTests */,
+				400000000000000000000023 /* FilmishUITests */,
 				400000000000000000000004 /* Resources */,
 				400000000000000000000005 /* Packaging */,
 				300000000000000000000009 /* filmish.sh */,
@@ -71,6 +105,14 @@
 			isa = PBXGroup;
 			children = (
 				300000000000000000000003 /* AppModel.swift */,
+				300000000000000000000017 /* ExportControls.swift */,
+				300000000000000000000016 /* ImageListView.swift */,
+				300000000000000000000015 /* DurationFields.swift */,
+				300000000000000000000014 /* RenderService.swift */,
+				300000000000000000000013 /* TimelineCalculator.swift */,
+				300000000000000000000012 /* ProcessRunner.swift */,
+				300000000000000000000011 /* ImageScanner.swift */,
+				300000000000000000000010 /* ImageInfo.swift */,
 				300000000000000000000004 /* ContentView.swift */,
 				300000000000000000000005 /* Filmish.swift */,
 			);
@@ -83,6 +125,14 @@
 				300000000000000000000006 /* ImageProbeTests.swift */,
 			);
 			path = Tests/FilmishTests;
+			sourceTree = "<group>";
+		};
+		400000000000000000000023 /* FilmishUITests */ = {
+			isa = PBXGroup;
+			children = (
+				300000000000000000000026 /* FilmishUITests.swift */,
+			);
+			path = Tests/FilmishUITests;
 			sourceTree = "<group>";
 		};
 		400000000000000000000004 /* Resources */ = {
@@ -106,6 +156,7 @@
 			children = (
 				300000000000000000000001 /* Filmish.app */,
 				300000000000000000000002 /* FilmishTests.xctest */,
+				300000000000000000000022 /* FilmishUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -148,6 +199,24 @@
 			productReference = 300000000000000000000002 /* FilmishTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		600000000000000000000022 /* FilmishUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 900000000000000000000023 /* Build configuration list for PBXNativeTarget "FilmishUITests" */;
+			buildPhases = (
+				500000000000000000000024 /* Sources */,
+				500000000000000000000025 /* Frameworks */,
+				500000000000000000000026 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				800000000000000000000021 /* PBXTargetDependency */,
+			);
+			name = FilmishUITests;
+			productName = FilmishUITests;
+			productReference = 300000000000000000000022 /* FilmishUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -162,6 +231,10 @@
 						CreatedOnToolsVersion = 26.0;
 					};
 					600000000000000000000002 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 600000000000000000000001;
+					};
+					600000000000000000000022 = {
 						CreatedOnToolsVersion = 26.0;
 						TestTargetID = 600000000000000000000001;
 					};
@@ -182,6 +255,7 @@
 			targets = (
 				600000000000000000000001 /* Filmish */,
 				600000000000000000000002 /* FilmishTests */,
+				600000000000000000000022 /* FilmishUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -203,6 +277,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		500000000000000000000026 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -211,6 +292,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				100000000000000000000001 /* AppModel.swift in Sources */,
+				100000000000000000000017 /* ExportControls.swift in Sources */,
+				100000000000000000000016 /* ImageListView.swift in Sources */,
+				100000000000000000000015 /* DurationFields.swift in Sources */,
+				100000000000000000000014 /* RenderService.swift in Sources */,
+				100000000000000000000013 /* TimelineCalculator.swift in Sources */,
+				100000000000000000000012 /* ProcessRunner.swift in Sources */,
+				100000000000000000000011 /* ImageScanner.swift in Sources */,
+				100000000000000000000010 /* ImageInfo.swift in Sources */,
 				100000000000000000000002 /* ContentView.swift in Sources */,
 				100000000000000000000003 /* Filmish.swift in Sources */,
 			);
@@ -224,6 +313,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		500000000000000000000024 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				100000000000000000000026 /* FilmishUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -231,6 +328,11 @@
 			isa = PBXTargetDependency;
 			target = 600000000000000000000001 /* Filmish */;
 			targetProxy = 200000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		800000000000000000000021 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 600000000000000000000001 /* Filmish */;
+			targetProxy = 200000000000000000000021 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -271,7 +373,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -280,7 +382,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				PRODUCT_BUNDLE_IDENTIFIER = ee.music.Filmish;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -294,7 +396,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -303,7 +405,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				PRODUCT_BUNDLE_IDENTIFIER = ee.music.Filmish;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -353,6 +455,46 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000025 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ee.music.FilmishUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Filmish;
+			};
+			name = Debug;
+		};
+		A10000000000000000000026 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ee.music.FilmishUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Filmish;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -379,6 +521,15 @@
 			buildConfigurations = (
 				A10000000000000000000005 /* Debug */,
 				A10000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		900000000000000000000023 /* Build configuration list for PBXNativeTarget "FilmishUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000025 /* Debug */,
+				A10000000000000000000026 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

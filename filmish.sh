@@ -71,7 +71,7 @@ print_usage() {
         '' \
         'Batch-mode options:' \
         '  --input DIR              Image directory (default: current directory)' \
-        '  --image FILE             Use FILE in this position (repeat for custom order)' \
+        '  --image FILE             File name or absolute path (repeat for custom order)' \
         '  --duration SECONDS       Total duration in seconds, for example 10 or 10.5' \
         '  --fps RATE               24, 25, or 30 (default: 30)' \
         '  --hold-time SECONDS|auto Clear display time for one image; repeat for every image' \
@@ -177,6 +177,9 @@ parse_cli_args() {
 }
 
 cleanup() {
+    if [[ -n "${output_stage:-}" ]]; then
+        rm -rf -- "$output_stage"
+    fi
     if [[ -n "${temp_dir:-}" && -d "$temp_dir" ]]; then
         rm -rf -- "$temp_dir"
     fi
@@ -511,10 +514,10 @@ custom_order=0
 if ((BATCH_MODE && ${#BATCH_IMAGES[@]} > 0)); then
     custom_order=1
     for file in "${BATCH_IMAGES[@]}"; do
-        [[ -n $file && $file != */* && $file != '.' && $file != '..' ]] ||
-            die "--image accepts a file name from the input directory, not a path: '$file'."
+        [[ -n $file && ( $file == /* || $file != */* ) && $file != '.' && $file != '..' ]] ||
+            die "--image requires a file name or absolute path: '$file'."
         is_image_name "$file" || die "Unsupported image file '$file'."
-        [[ -f $file ]] || die "Ordered image '$file' was not found in the input directory."
+        [[ -f $file ]] || die "Ordered image '$file' was not found."
         if ((${#images[@]} > 0)); then
             for existing_image in "${images[@]}"; do
                 [[ $existing_image != "$file" ]] || die "Ordered image '$file' was listed more than once."
@@ -808,9 +811,19 @@ done
 printf '  Output:               %s\n\n' "$OUTPUT_FILE"
 
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/filmish.XXXXXXXX")
-trap cleanup EXIT HUP INT TERM
+output_stage=""
+trap cleanup EXIT
+trap 'exit 130' HUP INT TERM
+[[ ! -d $OUTPUT_FILE ]] || die "Output must be a file."
+# Stage on the destination filesystem so publication is a single rename.
+output_stage=$(mktemp -d "$(dirname -- "$OUTPUT_FILE")/.filmish.XXXXXXXX")
+staged_video="$output_stage/video.mp4"
 
 printf 'Preparing image clips...\n'
+# Store a single lossless frame per still. Hard cuts use a sequential concat
+# input so the encoder never needs to open the whole slideshow at once.
+manifest="$temp_dir/stills.ffconcat"
+clip_lengths=()
 for ((i = 0; i < image_count; i++)); do
     clip_frames=${hold_frames_by_image[i]}
     if ((image_count > 1)); then
@@ -823,46 +836,53 @@ for ((i = 0; i < image_count; i++)); do
     ((i == 0)) && clip_frames=$((clip_frames + fade_in_frames))
     ((i == image_count - 1)) && clip_frames=$((clip_frames + fade_out_frames))
 
+    clip_lengths[i]=$clip_frames
+    printf -v clip_name 'clip_%05d.mkv' "$i"
+    # Normalize color range and pixel format before compositing transitions.
     ffmpeg -hide_banner -loglevel error -y \
-        -loop 1 -framerate "$FPS" -i "${images[i]}" \
-        -frames:v "$clip_frames" \
-        -vf "fps=${FPS},format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS" \
-        -an -c:v ffv1 -level 3 -pix_fmt yuv420p \
-        "$temp_dir/clip_$(printf '%05d' "$i").mkv"
+        -framerate "$FPS" -i "${images[i]}" -frames:v 1 \
+        -an -c:v ffv1 -level 3 -pix_fmt yuv420p "$temp_dir/$clip_name"
+    if ((all_transition_frames == 0)); then
+        printf "file '%s'\nduration %s\n" "$clip_name" "$(frames_to_seconds "$clip_frames")" >> "$manifest"
+    fi
     if ((BATCH_MODE)); then
         printf 'PROGRESS %d %d\n' "$((i + 1))" "$((image_count + 1))"
     fi
 done
 
+progress_args=()
+if [[ ${FILMISH_PROGRESS:-} == 1 ]]; then
+    progress_args=(-progress pipe:1 -nostats)
+fi
 if ((BATCH_MODE)); then
     printf 'Encoding final MP4...\n'
 fi
-if ((image_count == 1)); then
-    edge_filter=''
+if ((all_transition_frames == 0)); then
+    # The last timestamp closes the last still's display interval.
+    printf "file '%s'\n" "$clip_name" >> "$manifest"
+    edge_filter="fps=$FPS"
     if ((fade_in_enabled)); then
-        edge_filter="fade=t=in:start_frame=0:nb_frames=${fade_in_frames}"
+        edge_filter+=",fade=t=in:start_frame=0:nb_frames=${fade_in_frames}"
     fi
     if ((fade_out_enabled)); then
         [[ -n $edge_filter ]] && edge_filter+=','
         fade_out_start=$((total_frames - fade_out_frames))
         edge_filter+="fade=t=out:start_frame=${fade_out_start}:nb_frames=${fade_out_frames}"
     fi
-    single_filter_args=()
-    [[ -n $edge_filter ]] && single_filter_args+=( -vf "$edge_filter" )
-    ffmpeg -hide_banner -loglevel error -y \
-        -i "$temp_dir/clip_00000.mkv" \
-        "${single_filter_args[@]}" \
+    ffmpeg -hide_banner -loglevel error -y ${progress_args[@]+"${progress_args[@]}"} \
+        -f concat -safe 1 -i "$manifest" -vf "$edge_filter" \
         -frames:v "$total_frames" -an -c:v libx264 -preset medium -crf 18 \
-        -pix_fmt yuv420p -movflags +faststart "$OUTPUT_FILE"
+        -pix_fmt yuv420p -movflags +faststart "$staged_video"
 else
     ffmpeg_args=()
     for ((i = 0; i < image_count; i++)); do
-        ffmpeg_args+=( -i "$temp_dir/clip_$(printf '%05d' "$i").mkv" )
+        printf -v clip_name 'clip_%05d.mkv' "$i"
+        ffmpeg_args+=( -threads 1 -i "$temp_dir/$clip_name" )
     done
 
     filter_complex=''
     for ((i = 0; i < image_count; i++)); do
-        filter_complex+="[${i}:v]fps=${FPS},format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v${i}];"
+        filter_complex+="[${i}:v]fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop=$((clip_lengths[i] - 1)),settb=AVTB,setpts=PTS-STARTPTS[v${i}];"
     done
     previous='[v0]'
     cumulative_hold_frames=0
@@ -897,22 +917,33 @@ else
         previous='[edgeout]'
     fi
 
-    ffmpeg -hide_banner -loglevel error -y \
+    ffmpeg -hide_banner -loglevel error -y ${progress_args[@]+"${progress_args[@]}"} \
         "${ffmpeg_args[@]}" \
         -filter_complex "$filter_complex" -map "$previous" \
         -frames:v "$total_frames" -r "$FPS" -an \
         -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
-        -movflags +faststart "$OUTPUT_FILE"
+        -movflags +faststart "$staged_video"
+fi
+
+if ((BATCH_MODE)); then
+    printf 'Verifying output...\n'
+fi
+
+actual_frames=$(ffprobe -v error -select_streams v:0 -count_frames \
+    -show_entries stream=nb_read_frames -of default=nw=1:nk=1 -- "$staged_video")
+[[ $actual_frames == "$total_frames" ]] ||
+    die "The finished video contains $actual_frames frames; expected $total_frames."
+
+if ((OVERWRITE)); then
+    mv -f -- "$staged_video" "$OUTPUT_FILE"
+else
+    mv -n -- "$staged_video" "$OUTPUT_FILE"
+    [[ ! -e $staged_video ]] || die "Output already exists."
 fi
 
 if ((BATCH_MODE)); then
     printf 'PROGRESS %d %d\n' "$((image_count + 1))" "$((image_count + 1))"
 fi
-
-actual_frames=$(ffprobe -v error -select_streams v:0 -count_frames \
-    -show_entries stream=nb_read_frames -of default=nw=1:nk=1 -- "$OUTPUT_FILE")
-[[ $actual_frames == "$total_frames" ]] ||
-    die "The finished video contains $actual_frames frames; expected $total_frames."
 
 printf "Done: '%s' (%s seconds).\n" \
     "$OUTPUT_FILE" "$(frames_to_seconds "$actual_frames")"

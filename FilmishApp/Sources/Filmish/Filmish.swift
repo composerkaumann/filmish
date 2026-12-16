@@ -9,9 +9,9 @@ struct FilmishApplication: App {
         WindowGroup("Filmish") {
             ContentView()
                 .environmentObject(model)
-                .environment(\.locale, Locale(identifier: "en_US_POSIX"))
-                .frame(minWidth: 1080, minHeight: 740)
+                .frame(minWidth: 720, minHeight: 480)
         }
+        .defaultSize(width: 1120, height: 820)
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .appInfo) {
@@ -22,15 +22,29 @@ struct FilmishApplication: App {
             CommandGroup(replacing: .newItem) {
                 Button("Choose Image Folder…") { model.chooseInputFolder() }
                     .keyboardShortcut("o", modifiers: [.command])
+                    .disabled(model.isRendering)
                 Button("Choose Output…") { model.chooseOutputFile() }
                     .keyboardShortcut("s", modifiers: [.command, .shift])
+                    .disabled(model.isRendering)
             }
             CommandMenu("Images") {
+                Button("Add Images…") { model.chooseImages() }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                    .disabled(model.isScanning || model.isRendering)
+                Button("Remove All Images") { model.removeAllImages() }
+                    .disabled(model.images.isEmpty || model.isRendering || model.isScanning)
+                Divider()
                 Button("Rescan") { model.scanAgain() }
                     .keyboardShortcut("r", modifiers: [.command])
                     .disabled(model.inputFolder == nil || model.isScanning || model.isRendering)
                 Button("Reset to Alphabetical") { model.resetToAlphabeticalOrder() }
                     .disabled(model.images.count < 2 || model.isAlphabeticalOrder || model.isRendering)
+                Button("Move Image Up") { model.moveSelected(by: -1) }
+                    .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+                    .disabled(!model.canMoveSelected(by: -1))
+                Button("Move Image Down") { model.moveSelected(by: 1) }
+                    .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+                    .disabled(!model.canMoveSelected(by: 1))
                 Button("Remove Selected Image") {
                     if let imageID = model.selectedImageID {
                         model.removeImage(imageID)
@@ -43,13 +57,14 @@ struct FilmishApplication: App {
                     .keyboardShortcut(.return, modifiers: [.command])
                     .disabled(!model.canRender)
                 Button("Cancel") { model.cancelRendering() }
-                    .disabled(!model.isRendering)
+                    .disabled(!model.isRendering || model.isCancelling)
                 Divider()
                 Button("Show in Finder") { model.revealOutput() }
                     .disabled(model.finishedOutput == nil)
             }
             CommandMenu("Tools") {
                 Button("Check Again") { model.refreshDependencies() }
+                    .disabled(model.isRendering)
             }
         }
     }
@@ -76,8 +91,6 @@ struct FilmishApplication: App {
         NSApplication.shared.orderFrontStandardAboutPanel(options: [
             .applicationName: "Filmish",
             .applicationIcon: icon,
-            .applicationVersion: "1.2.2",
-            .version: "5",
             .credits: credits,
         ])
         NSApplication.shared.activate(ignoringOtherApps: true)
