@@ -1,6 +1,10 @@
 import AppKit
 import SwiftUI
 
+#if !os(macOS) || !arch(arm64)
+#error("Filmish requires macOS on Apple silicon (arm64).")
+#endif
+
 @main
 struct FilmishApplication: App {
     @StateObject private var model = AppModel()

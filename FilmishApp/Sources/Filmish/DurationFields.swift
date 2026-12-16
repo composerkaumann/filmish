@@ -21,10 +21,10 @@ struct DecimalSecondsTextField: View {
             }
         ))
         .focused($editing)
-        .onChange(of: editing) { active in
+        .onChange(of: editing) { _, active in
             if !active && value > 0 { draft = nil }
         }
-        .onChange(of: value) { number in
+        .onChange(of: value) { _, number in
             if !editing && number > 0 { draft = nil }
         }
         .monospacedDigit()

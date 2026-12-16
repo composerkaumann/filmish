@@ -3,7 +3,10 @@
 A personal native macOS SwiftUI front end for the frame-accurate
 `filmish.sh` FFmpeg workflow. Technically a movie, probably.
 
-Version 1.2.3 (build 6) verifies the new MP4 before replacing an existing file.
+**Requires macOS 26 or later on a Mac with Apple silicon (arm64).**
+
+Version 1.2.4 (build 7) adds individual image selection, Finder drag and drop,
+and Remove All. It also verifies the new MP4 before replacing an existing file.
 It reduces temporary storage during export, loads thumbnails asynchronously,
 and supports smaller windows. Use Option-Command-Up or Option-Command-Down
 to move the selected image. The progress indicator tracks preparation,
@@ -43,8 +46,8 @@ component: `1.2.1`, `1.2.2`, and so on. Test builds and intermediate compiles do
 not change the version. When a new base version is explicitly declared, such as
 `1.3`, that release uses `1.3` and subsequent packaged builds continue with
 `1.3.1`, `1.3.2`, and so on. `CFBundleVersion` also increments for every
-user-facing packaged build. The current release is `1.2.3`; the next packaged
-build will be `1.2.4` unless a new base version is declared first.
+user-facing packaged build. The current release is `1.2.4`; the next packaged
+build will be `1.2.5` unless a new base version is declared first.
 
 ## Open in Xcode
 

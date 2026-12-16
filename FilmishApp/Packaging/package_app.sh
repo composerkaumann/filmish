@@ -17,7 +17,7 @@ xcodebuild \
     -project "$project_file" \
     -scheme Filmish \
     -configuration Release \
-    -destination 'platform=macOS' \
+    -destination 'platform=macOS,arch=arm64' \
     -derivedDataPath "$derived_data" \
     CODE_SIGNING_ALLOWED=NO \
     build

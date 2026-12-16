@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "FilmishApp",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS("26.0")],
     products: [
         .executable(name: "Filmish", targets: ["Filmish"])
     ],
