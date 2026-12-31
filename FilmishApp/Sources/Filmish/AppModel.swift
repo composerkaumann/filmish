@@ -404,9 +404,33 @@ final class AppModel: ObservableObject {
         images = ImageScanner.alphabeticallySorted(images)
     }
 
+    @Published private(set) var toolDetails = ""
+    @Published private(set) var olderFFmpeg = false
+    private var versionCheck: Task<Void, Never>?
+
     func refreshDependencies() {
-        ffmpegAvailable = ProcessRunner.ffmpegURL(named: "ffmpeg") != nil
-        ffprobeAvailable = ProcessRunner.ffmpegURL(named: "ffprobe") != nil
+        versionCheck?.cancel()
+        let ffmpeg = ProcessRunner.ffmpegURL(named: "ffmpeg")
+        let ffprobe = ProcessRunner.ffmpegURL(named: "ffprobe")
+        ffmpegAvailable = ffmpeg != nil
+        ffprobeAvailable = ffprobe != nil
+        toolDetails = ""
+        olderFFmpeg = false
+        versionCheck = Task { [weak self] in
+            var details: [String] = []
+            var older = false
+            for url in [ffmpeg, ffprobe].compactMap({ $0 }) {
+                let version = await ProcessRunner.version(of: url)
+                guard !Task.isCancelled else { return }
+                let label = version ?? String(localized: "Version unavailable")
+                details.append("\(url.path)  ·  \(label)")
+                if url == ffmpeg, let version {
+                    older = ProcessRunner.predatesTestedVersion(version)
+                }
+            }
+            self?.toolDetails = details.joined(separator: "\n")
+            self?.olderFFmpeg = older
+        }
 
         if dependenciesAvailable {
             Task { await loadTransitions() }

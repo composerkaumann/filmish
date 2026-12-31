@@ -13,11 +13,29 @@ enum ProcessRunner {
         }
     }
 
+    nonisolated static var toolDirectories: [String] {
+        let inherited = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        return ["/opt/homebrew/bin", "/opt/local/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+            + inherited.split(separator: ":").filter { $0.hasPrefix("/") }.map(String.init)
+    }
+
+    nonisolated static func version(of url: URL) async -> String? {
+        let result = await runProbe(executable: url, arguments: ["-version"], timeout: 5)
+        guard result.status == 0, let line = result.output.split(separator: "\n").first else { return nil }
+        let fields = line.split(separator: " ")
+        guard fields.count >= 3, fields[1] == "version" else { return nil }
+        return String(fields[2])
+    }
+
+    nonisolated static func predatesTestedVersion(_ version: String) -> Bool {
+        let parts = version.drop(while: { $0 == "n" }).split(separator: ".")
+        guard parts.count >= 2, let major = Int(parts[0]),
+              let minor = Int(parts[1].prefix(while: { $0.isNumber })) else { return false }
+        return (major, minor) < (9, 1)
+    }
+
     nonisolated static func ffmpegURL(named name: String) -> URL? {
-        var prefixes = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
-        if let path = ProcessInfo.processInfo.environment["PATH"] {
-            prefixes.append(contentsOf: path.split(separator: ":").map(String.init))
-        }
+        let prefixes = toolDirectories
         for prefix in prefixes {
             let url = URL(fileURLWithPath: prefix).appendingPathComponent(name)
             if FileManager.default.isExecutableFile(atPath: url.path) { return url }

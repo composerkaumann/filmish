@@ -95,17 +95,9 @@ The signed development build is created at `dist/Filmish.app`.
 The packaging script builds the shared Xcode scheme, copies its Release product
 to `dist/Filmish.app`, and applies an ad-hoc signature for local distribution.
 
-The app expects Homebrew FFmpeg at `/opt/homebrew/bin/ffmpeg` and
-`/opt/homebrew/bin/ffprobe`, with `/usr/local/bin` as a fallback.
-
-Install FFmpeg on a new Mac before running the app:
-
-```bash
-brew install ffmpeg
-```
-
-At launch, the app checks for both `ffmpeg` and `ffprobe`. If either tool is
-missing, it shows the command above, links to the official Homebrew and FFmpeg
-formula pages, disables rendering, and provides a **Check Again** button. The
-terminal script performs the same check and prints the installation steps
-before exiting.
+Install FFmpeg with Homebrew (`brew install ffmpeg`) or MacPorts
+(`sudo port install ffmpeg`). Filmish checks /opt/homebrew/bin, /opt/local/bin,
+then /usr/local/bin, system directories and absolute PATH entries in that order.
+The window shows the paths and versions of ffmpeg and ffprobe. Click **Check Again**
+after installation. Missing tools block export. Versions older than the tested
+FFmpeg 9.1 show an advisory only. No hard minimum has been established.

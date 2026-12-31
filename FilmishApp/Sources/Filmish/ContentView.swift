@@ -62,6 +62,22 @@ struct ContentView: View {
 
     @ViewBuilder
     private var dependencySection: some View {
+        if !model.toolDetails.isEmpty {
+            HStack {
+                Text(verbatim: model.toolDetails)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                Spacer()
+                if model.dependenciesAvailable {
+                    Button("Check Again") { model.refreshDependencies() }
+                }
+            }
+            if model.olderFFmpeg {
+                Label("Filmish was tested with FFmpeg 9.1. Verify exports with this older version.",
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+            }
+        }
         if !model.dependenciesAvailable {
             GroupBox {
                 HStack(alignment: .top, spacing: 12) {
@@ -71,9 +87,9 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("\(model.missingDependencyNames) Not Found")
                             .font(.headline)
-                        Text("Install Homebrew from brew.sh if needed, then open Terminal and run:")
+                        Text("Run one of these commands in Terminal with Homebrew or MacPorts:")
                             .foregroundStyle(.secondary)
-                        Text("brew install ffmpeg")
+                        Text(verbatim: "brew install ffmpeg\nsudo port install ffmpeg")
                             .font(.system(.body, design: .monospaced))
                             .textSelection(.enabled)
                             .padding(.horizontal, 9)
@@ -84,7 +100,7 @@ struct ContentView: View {
                             Link("FFmpeg Formula", destination: URL(string: "https://formulae.brew.sh/formula/ffmpeg")!)
                             Button("Check Again") { model.refreshDependencies() }
                         }
-                        Text("After installation, click Check Again. Both FFmpeg and FFprobe are installed by the same Homebrew package.")
+                        Text("After installation, click Check Again. Either package installs both tools.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

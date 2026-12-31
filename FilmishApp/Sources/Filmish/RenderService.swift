@@ -49,7 +49,7 @@ struct RenderService {
         process.currentDirectoryURL = inputFolder
 
         var environment = ProcessInfo.processInfo.environment
-        environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        environment["PATH"] = ProcessRunner.toolDirectories.joined(separator: ":")
         environment["FILMISH_PROGRESS"] = "1"
         process.environment = environment
 

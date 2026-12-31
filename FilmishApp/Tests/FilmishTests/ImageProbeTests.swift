@@ -657,3 +657,14 @@ struct SourceQualityTests {
         }
     }
 }
+
+struct ToolDiscoveryTests {
+    @Test func macPortsAndVersionAdvisory() {
+        #expect(ProcessRunner.toolDirectories.prefix(2).elementsEqual(["/opt/homebrew/bin", "/opt/local/bin"]))
+        #expect(ProcessRunner.predatesTestedVersion("8.2.1"))
+        #expect(ProcessRunner.predatesTestedVersion("9.0"))
+        #expect(!ProcessRunner.predatesTestedVersion("9.1_0"))
+        #expect(!ProcessRunner.predatesTestedVersion("10.0"))
+        #expect(!ProcessRunner.predatesTestedVersion("N-12345"))
+    }
+}
