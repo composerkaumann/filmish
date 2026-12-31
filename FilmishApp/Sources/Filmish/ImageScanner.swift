@@ -30,12 +30,15 @@ enum ImageScanner {
         images.reserveCapacity(imageURLs.count)
         for url in imageURLs {
             try Task.checkCancellation()
-            if let size = imageIODimensions(for: url) {
+            if let size = imageMetadata(for: url) {
                 images.append(ImageInfo(name: url.lastPathComponent, url: url,
                                         dimensions: "\(size.width)×\(size.height)",
-                                        width: size.width, height: size.height, probeError: nil))
+                                        width: size.width, height: size.height, probeError: nil,
+                                        sourceWarnings: size.warnings))
             } else if let ffprobe {
-                images.append(await probeImage(url, using: ffprobe))
+                var image = await probeImage(url, using: ffprobe)
+                image.sourceWarnings = [String(localized: "Could not verify bit depth, alpha or color profile.")]
+                images.append(image)
             } else {
                 images.append(ImageInfo(name: url.lastPathComponent, url: url, dimensions: "UNREADABLE",
                                         width: nil, height: nil,
@@ -86,7 +89,7 @@ enum ImageScanner {
         return preserved + newImages
     }
 
-    nonisolated private static func imageIODimensions(for url: URL) -> (width: Int, height: Int)? {
+    nonisolated private static func imageMetadata(for url: URL) -> (width: Int, height: Int, warnings: [String])? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
@@ -94,6 +97,35 @@ enum ImageScanner {
               width > 0, height > 0 else {
             return nil
         }
-        return (width, height)
+        var warnings: [String] = []
+        let type = CGImageSourceGetType(source) as String?
+        if type == "public.jpeg" {
+            warnings.append(String(localized: "JPEG uses lossy compression. Prefer PNG or lossless TIFF."))
+        } else if type != "public.png" && type != "public.tiff" {
+            warnings.append(String(localized: "Prefer PNG or lossless TIFF."))
+        }
+        if let depth = properties[kCGImagePropertyDepth] as? Int {
+            if depth < 16 {
+                warnings.append(String(localized: "\(depth)-bit source. Prefer 16 bits per channel for gradients."))
+            }
+        } else {
+            warnings.append(String(localized: "Unknown bit depth."))
+        }
+        if properties[kCGImagePropertyHasAlpha] as? Bool == true {
+            warnings.append(String(localized: "Alpha channel detected. Flatten onto the intended background."))
+        }
+        if properties[kCGImagePropertyColorModel] as? String != "RGB" {
+            warnings.append(String(localized: "Export the artwork in RGB color mode."))
+        }
+        let profile = properties[kCGImagePropertyProfileName] as? String
+        let png = properties[kCGImagePropertyPNGDictionary] as? [CFString: Any]
+        if let profile, !profile.isEmpty {
+            if !profile.lowercased().hasPrefix("srgb") {
+                warnings.append(String(localized: "Profile: \(profile). Convert to sRGB before export."))
+            }
+        } else if png?[kCGImagePropertyPNGsRGBIntent] == nil {
+            warnings.append(String(localized: "No confirmed sRGB profile. Filmish assumes sRGB."))
+        }
+        return (width, height, warnings)
     }
 }

@@ -10,6 +10,28 @@ struct ImageListView: View {
         let timeline = try? model.timeline.get()
         GroupBox {
             imageToolbar
+            if model.profile == .err {
+                let flagged = model.images.filter { !$0.sourceWarnings.isEmpty }
+                if !flagged.isEmpty {
+                    DisclosureGroup {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(flagged) { image in
+                                    Text(image.name).bold().help(image.url.path)
+                                    Text(image.sourceWarnings.joined(separator: " "))
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                        }
+                        .frame(height: 82)
+                        .font(.caption)
+                    } label: {
+                        Label("ERR source warnings (\(flagged.count)) · Export assumes sRGB", systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                    }
+                }
+            }
             Divider()
             if model.isScanning {
                 ProgressView("Reading image dimensions…")
@@ -131,10 +153,14 @@ struct ImageListView: View {
                                             .foregroundColor(image.isReadable ? Color.secondary : Color.red)
                                             .frame(width: 95, alignment: .trailing)
                                     }
-                                    Image(systemName: image.isReadable ? "checkmark.circle" : "exclamationmark.triangle.fill")
-                                        .foregroundStyle(image.isReadable ? Color.secondary : Color.red)
-                                        .accessibilityLabel(Text(image.probeError ?? String(localized: "Image dimensions read successfully.")))
-                                        .help(image.probeError ?? "Image dimensions read successfully.")
+                                    let warning = model.profile == .err && !image.sourceWarnings.isEmpty
+                                    let detail = image.probeError ?? (warning
+                                        ? image.sourceWarnings.joined(separator: " ")
+                                        : String(localized: "Image dimensions read successfully."))
+                                    Image(systemName: !image.isReadable || warning ? "exclamationmark.triangle.fill" : "checkmark.circle")
+                                        .foregroundStyle(!image.isReadable ? Color.red : (warning ? Color.orange : Color.secondary))
+                                        .accessibilityLabel(Text("\(image.name): \(detail)"))
+                                        .help(detail)
                                         .frame(width: 18)
                                     Button("Remove") {
                                         model.removeImage(image.id)

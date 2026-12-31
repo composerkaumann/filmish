@@ -10,6 +10,7 @@ struct ImageInfo: Identifiable, Sendable {
     let width: Int?
     let height: Int?
     let probeError: String?
+    var sourceWarnings: [String] = []
     var transitionName = "none"
     var transitionDurationSeconds = 1.0
     var fixedDisplaySecondsText = ""

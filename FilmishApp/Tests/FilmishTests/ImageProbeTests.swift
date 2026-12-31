@@ -626,3 +626,34 @@ struct ExportProfileTests {
         #expect(model.canRender)
     }
 }
+
+struct SourceQualityTests {
+    @Test func inspectSourceMetadata() async throws {
+        let manager = FileManager.default
+        let folder = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: folder) }
+        let tool = try #require(ProcessRunner.ffmpegURL(named: "ffmpeg"))
+        for (file, format) in [("alpha.png", "rgba"), ("photo.jpg", "yuvj420p"), ("art.png", "rgb48be")] {
+            let url = folder.appendingPathComponent(file)
+            let setup = await ProcessRunner.runProbe(executable: tool, arguments: [
+                "-v", "error", "-f", "lavfi", "-i", "color=blue:s=64x64",
+                "-frames:v", "1", "-pix_fmt", format, url.path
+            ])
+            try #require(setup.status == 0)
+            let scan = try await ImageScanner.scanFiles([url])
+            let row = try #require(scan.first)
+            #expect(row.isReadable)
+            #expect(!row.sourceWarnings.isEmpty)
+            if file == "alpha.png" { #expect(row.sourceWarnings.count >= 3) }
+            if file == "photo.jpg" { #expect(row.sourceWarnings.count >= 2) }
+            if file == "art.png" {
+                let tagged = await ProcessRunner.runProbe(executable: URL(fileURLWithPath: "/usr/bin/sips"),
+                    arguments: ["-e", "/System/Library/ColorSync/Profiles/sRGB Profile.icc", url.path])
+                try #require(tagged.status == 0)
+                let refreshed = try await ImageScanner.scanFiles([url])
+                #expect(refreshed.first?.sourceWarnings == [])
+            }
+        }
+    }
+}

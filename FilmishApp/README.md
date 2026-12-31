@@ -51,6 +51,15 @@ requires 1920 × 1080 images and a maximum of 20 seconds. It outputs ProRes 422
 10-bit MOV at 25 fps, upper field first (50 fields/s), limited-range Rec. 709.
 Switching back to None restores the previous frame rate and container.
 
+For ERR, supply opaque 16-bit RGB PNG or lossless RGB TIFF artwork in sRGB.
+The image list flags missing or non-sRGB profiles, non-RGB color, lower or
+unknown bit depth, alpha channels and JPEG sources. These are advisory.
+Convert other color spaces (including Display P3) to sRGB in the design app.
+The worker assumes sRGB and does not perform arbitrary ICC profile conversion.
+It linearizes the input, applies the Rec. 709 transfer curve and converts to
+limited-range BT.709 YCbCr. Run `python3 Tests/err-color.py` to compare
+decoded ProRes color patches with calculated reference values.
+
 Audio is optional. Add one stereo PCM WAV (16 or 24 bit) or AAC (.aac or .m4a)
 using Add Audio or Finder. ERR accepts only a 48 kHz 24-bit stereo WAV when audio
 is included. Audio begins at frame zero. Longer tracks block export. Shorter WAVs

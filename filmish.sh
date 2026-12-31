@@ -631,7 +631,11 @@ if [[ $PROFILE == err ]]; then
     # Render motion at field rate before weaving each pair into a single TFF frame.
     field_factor=2
     pixel_format=yuv422p10le
-    normalize_filter="scale=iw:ih:out_color_matrix=bt709:out_range=tv,format=yuv422p10le,setsar=1"
+    # Decode sRGB to linear light, then apply the Rec. 709 OETF in 16-bit RGB.
+    linear="if(lte(val/PEAK,0.04045),val/PEAK/12.92,pow((val/PEAK+0.055)/1.055,2.4))"
+    curve="st(0,$linear);round(maxval*if(lt(ld(0),0.018),4.5*ld(0),1.099*pow(ld(0),0.45)-0.099))"
+    normalize_filter="format=gbrp16le,lutrgb=r='$curve':g='$curve':b='$curve'"
+    normalize_filter+=",scale=iw:ih:in_range=pc:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv422p10le,setsar=1"
     video_args=(-c:v prores_ks -profile:v 2 -pix_fmt yuv422p10le -flags +ildct -field_order tt
         -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709)
 fi
@@ -895,8 +899,20 @@ for ((i = 0; i < image_count; i++)); do
     clip_lengths[i]=$clip_frames
     printf -v clip_name 'clip_%05d.mkv' "$i"
     # Normalize color range and pixel format before compositing transitions.
+    image_filter=$normalize_filter
+    if [[ $PROFILE == err ]]; then
+        # Native 16-bit RGB reaches 65535. Swscale expands 8-bit RGB by a
+        # left shift, so its white is lutrgb's nominal maxval (255 << 8).
+        source_format=$(ffprobe -v error -select_streams v:0 -show_entries stream=pix_fmt \
+            -of default=nw=1:nk=1 -- "${images[i]}")
+        case "$source_format" in
+            rgb48*|rgba64*|gbrp16*|gbrap16*|gray16*|ya16*) peak=65535 ;;
+            *) peak=maxval ;;
+        esac
+        image_filter=${normalize_filter//PEAK/$peak}
+    fi
     ffmpeg -hide_banner -loglevel error -y \
-        -framerate "$work_fps" -i "${images[i]}" -frames:v 1 -vf "$normalize_filter" \
+        -framerate "$work_fps" -i "${images[i]}" -frames:v 1 -vf "$image_filter" \
         -an -c:v ffv1 -level 3 -pix_fmt "$pixel_format" "$temp_dir/$clip_name"
     if ((all_transition_frames == 0)); then
         printf "file '%s'\nduration %s\n" "$clip_name" "$(frames_to_seconds "$clip_frames")" >> "$manifest"
