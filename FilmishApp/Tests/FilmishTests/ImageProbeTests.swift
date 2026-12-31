@@ -596,3 +596,33 @@ struct SoundtrackTests {
         #expect(model.canRender)
     }
 }
+
+struct ExportProfileTests {
+    @Test @MainActor func errValidatesWithoutResizingAndRestoresNone() {
+        let model = AppModel()
+        model.frameRate = 24
+        let url = URL(fileURLWithPath: "/tmp/digital.mp4")
+        model.outputURL = url
+        model.inputFolder = url.deletingLastPathComponent()
+        model.images = [ImageInfo(name: "screen.png", url: url, dimensions: "1080×1920",
+                                  width: 1080, height: 1920, probeError: nil)]
+        #expect(model.profile == .none)
+        #expect(model.canRender)
+        model.selectProfile(.err)
+        #expect(model.frameRate == 25)
+        #expect(model.outputURL?.pathExtension == "mov")
+        #expect(!model.canRender)
+        #expect(model.images.first?.width == 1080)
+        model.images = [ImageInfo(name: "concert.png", url: url, dimensions: "1920×1080",
+                                  width: 1920, height: 1080, probeError: nil)]
+        model.durationSeconds = 20
+        #expect(model.canRender)
+        #expect((try? model.timeline.get().totalFrames) == 500)
+        model.durationSeconds = 20.01
+        #expect(!model.canRender)
+        model.selectProfile(.none)
+        #expect(model.frameRate == 24)
+        #expect(model.outputURL == url)
+        #expect(model.canRender)
+    }
+}

@@ -3,6 +3,11 @@ import UniformTypeIdentifiers
 import SwiftUI
 import Foundation
 
+enum ExportProfile: String, CaseIterable {
+    case none = "None"
+    case err = "ERR"
+}
+
 enum VideoContainer: String, CaseIterable {
     case mp4, mov
 
@@ -25,6 +30,24 @@ final class AppModel: ObservableObject {
     @Published private(set) var audioError: String?
     @Published var inputFolder: URL?
     @Published var outputURL: URL?
+    private var customSettings: (container: VideoContainer, fps: Int)?
+    @Published private(set) var profile: ExportProfile = .none
+
+    func selectProfile(_ newProfile: ExportProfile) {
+        guard !isRendering, newProfile != profile else { return }
+        if newProfile == .err {
+            customSettings = (container, frameRate)
+            container = .mov
+            frameRate = 25
+        } else if let customSettings {
+            container = customSettings.container
+            frameRate = customSettings.fps
+            self.customSettings = nil
+        }
+        profile = newProfile
+        finishedOutput = nil
+    }
+
     @Published var container: VideoContainer = .mp4 {
         didSet {
             guard oldValue != container else { return }
@@ -162,6 +185,20 @@ final class AppModel: ObservableObject {
             return "One or more images could not be read. See the image list."
         }
 
+        if profile == .err {
+            if let image = images.first(where: { $0.width != 1920 || $0.height != 1080 }) {
+                return String(localized: "ERR requires 1920 × 1080 images. \(image.name) is \(image.dimensions).")
+            }
+            if durationSeconds > 20 {
+                return String(localized: "ERR allows a maximum duration of 20 seconds.")
+            }
+            if let soundtrack, soundtrack.codec != "pcm_s24le" || soundtrack.sampleRate != 48000 {
+                return String(localized: "The ERR preset requires a 48 kHz, 24-bit stereo PCM WAV. Replace or remove the soundtrack.")
+            }
+            guard frameRate == 25, container == .mov else {
+                return String(localized: "ERR requires MOV at 25 fps.")
+            }
+        }
         let sizes = Set(images.map(\.dimensions))
         if sizes.count > 1 { return "Image dimensions differ. All images must have the same dimensions." }
         if let first = images.first, let width = first.width, let height = first.height,
@@ -434,7 +471,7 @@ final class AppModel: ObservableObject {
 
         guard case .success(let plan) = timeline else { return }
         let service = RenderService(inputFolder: inputFolder, outputURL: outputURL,
-                                    images: images, timeline: plan, soundtrack: soundtrack)
+                                    images: images, timeline: plan, soundtrack: soundtrack, profile: profile)
         let process: Process
         let lines: AsyncStream<String>
         logText = ""

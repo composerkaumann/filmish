@@ -7,6 +7,7 @@ OUTPUT_FILE="filmish.mp4"
 BATCH_MODE=0
 INPUT_DIR=''
 AUDIO_FILE=''
+PROFILE=none
 BATCH_DURATION=''
 BATCH_TRANSITION='none'
 BATCH_TRANSITION_TIME=''
@@ -82,6 +83,7 @@ print_usage() {
         '                           Repeat once per image boundary for individual fades' \
         '  --fade-in SECONDS        Fade in from black (default duration in the UI: 1.0)' \
         '  --fade-out SECONDS       Fade out to black (default duration in the UI: 1.0)' \
+        '  --profile err            1920x1080 ProRes 422 MOV, 25 fps TFF, up to 20 s' \
         '  --audio FILE             Optional stereo PCM WAV or AAC soundtrack' \
         '  --output FILE            Output MP4 or MOV path (default: filmish.mp4)' \
         '  --overwrite              Replace an existing output file' \
@@ -96,6 +98,11 @@ parse_cli_args() {
     BATCH_MODE=1
     while (($# > 0)); do
         case "$1" in
+            --profile)
+                (($# >= 2)) && [[ $2 == err || $2 == none ]] || die "Unknown profile."
+                PROFILE=$2
+                shift 2
+                ;;
             --audio)
                 (($# >= 2)) && [[ -z $AUDIO_FILE && -n $2 ]] || die "Specify one audio file."
                 AUDIO_FILE=$2
@@ -610,6 +617,25 @@ if [[ -n $AUDIO_FILE ]]; then
         die "Soundtrack is longer than the video."
 fi
 
+field_factor=1
+pixel_format=yuv420p
+normalize_filter="format=yuv420p"
+video_args=(-c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p)
+if [[ $PROFILE == err ]]; then
+    [[ $OUTPUT_FILE == *.[Mm][Oo][Vv] && $reference_dimensions == 1920x1080 && $FPS == 25 ]] ||
+        die "ERR requires MOV, 1920x1080 input and 25 fps."
+    ((total_frames <= 500)) || die "ERR permits up to 20 seconds."
+    if [[ -n $AUDIO_FILE ]]; then
+        [[ $audio_codec == pcm_s24le && $audio_rate == 48000 ]] || die "ERR requires 48 kHz 24-bit stereo PCM."
+    fi
+    # Render motion at field rate before weaving each pair into a single TFF frame.
+    field_factor=2
+    pixel_format=yuv422p10le
+    normalize_filter="scale=iw:ih:out_color_matrix=bt709:out_range=tv,format=yuv422p10le,setsar=1"
+    video_args=(-c:v prores_ks -profile:v 2 -pix_fmt yuv422p10le -flags +ildct -field_order tt
+        -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709)
+fi
+work_fps=$((FPS * field_factor))
 image_count=${#images[@]}
 
 transition_names_by_boundary=()
@@ -870,8 +896,8 @@ for ((i = 0; i < image_count; i++)); do
     printf -v clip_name 'clip_%05d.mkv' "$i"
     # Normalize color range and pixel format before compositing transitions.
     ffmpeg -hide_banner -loglevel error -y \
-        -framerate "$FPS" -i "${images[i]}" -frames:v 1 \
-        -an -c:v ffv1 -level 3 -pix_fmt yuv420p "$temp_dir/$clip_name"
+        -framerate "$work_fps" -i "${images[i]}" -frames:v 1 -vf "$normalize_filter" \
+        -an -c:v ffv1 -level 3 -pix_fmt "$pixel_format" "$temp_dir/$clip_name"
     if ((all_transition_frames == 0)); then
         printf "file '%s'\nduration %s\n" "$clip_name" "$(frames_to_seconds "$clip_frames")" >> "$manifest"
     fi
@@ -894,19 +920,21 @@ fi
 if ((all_transition_frames == 0)); then
     # The last timestamp closes the last still's display interval.
     printf "file '%s'\n" "$clip_name" >> "$manifest"
-    edge_filter="fps=$FPS"
+    edge_filter="fps=$work_fps"
     if ((fade_in_enabled)); then
-        edge_filter+=",fade=t=in:start_frame=0:nb_frames=${fade_in_frames}"
+        edge_filter+=",fade=t=in:start_frame=0:nb_frames=$((fade_in_frames * field_factor))"
     fi
     if ((fade_out_enabled)); then
         [[ -n $edge_filter ]] && edge_filter+=','
-        fade_out_start=$((total_frames - fade_out_frames))
-        edge_filter+="fade=t=out:start_frame=${fade_out_start}:nb_frames=${fade_out_frames}"
+        fade_out_start=$(((total_frames - fade_out_frames) * field_factor))
+        edge_filter+="fade=t=out:start_frame=${fade_out_start}:nb_frames=$((fade_out_frames * field_factor))"
+    fi
+    if [[ $PROFILE == err ]]; then
+        edge_filter+=",tinterlace=mode=interleave_top,setparams=field_mode=tff:color_primaries=bt709:color_trc=bt709:colorspace=bt709,setsar=1"
     fi
     ffmpeg -hide_banner -loglevel error -y ${progress_args[@]+"${progress_args[@]}"} \
         -f concat -safe 1 -i "$manifest" -vf "$edge_filter" \
-        -frames:v "$total_frames" -an -c:v libx264 -preset medium -crf 18 \
-        -pix_fmt yuv420p -movflags +faststart "$staged_video"
+        -frames:v "$total_frames" -an "${video_args[@]}" -movflags +faststart "$staged_video"
 else
     ffmpeg_args=()
     for ((i = 0; i < image_count; i++)); do
@@ -916,7 +944,7 @@ else
 
     filter_complex=''
     for ((i = 0; i < image_count; i++)); do
-        filter_complex+="[${i}:v]fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop=$((clip_lengths[i] - 1)),settb=AVTB,setpts=PTS-STARTPTS[v${i}];"
+        filter_complex+="[${i}:v]fps=${work_fps},format=${pixel_format},tpad=stop_mode=clone:stop=$((clip_lengths[i] * field_factor - 1)),settb=AVTB,setpts=PTS-STARTPTS[v${i}];"
     done
     previous='[v0]'
     cumulative_hold_frames=0
@@ -942,23 +970,33 @@ else
     filter_complex=${filter_complex%;}
 
     if ((fade_in_enabled)); then
-        filter_complex+=";${previous}fade=t=in:start_frame=0:nb_frames=${fade_in_frames}[edgein]"
+        filter_complex+=";${previous}fade=t=in:start_frame=0:nb_frames=$((fade_in_frames * field_factor))[edgein]"
         previous='[edgein]'
     fi
     if ((fade_out_enabled)); then
-        fade_out_start=$((total_frames - fade_out_frames))
-        filter_complex+=";${previous}fade=t=out:start_frame=${fade_out_start}:nb_frames=${fade_out_frames}[edgeout]"
+        fade_out_start=$(((total_frames - fade_out_frames) * field_factor))
+        filter_complex+=";${previous}fade=t=out:start_frame=${fade_out_start}:nb_frames=$((fade_out_frames * field_factor))[edgeout]"
         previous='[edgeout]'
     fi
 
+    if [[ $PROFILE == err ]]; then
+        filter_complex+=";${previous}format=yuv422p10le,tinterlace=mode=interleave_top,setparams=field_mode=tff:color_primaries=bt709:color_trc=bt709:colorspace=bt709,setsar=1[fields]"
+        previous='[fields]'
+    fi
     ffmpeg -hide_banner -loglevel error -y ${progress_args[@]+"${progress_args[@]}"} \
         "${ffmpeg_args[@]}" \
         -filter_complex "$filter_complex" -map "$previous" \
         -frames:v "$total_frames" -r "$FPS" -an \
-        -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+        "${video_args[@]}" \
         -movflags +faststart "$staged_video"
 fi
 
+# Explicitly write the QuickTime field-order atom for the TFF ProRes stream.
+if [[ $PROFILE == err && -z $AUDIO_FILE ]]; then
+    ffmpeg -v error -y -i "$staged_video" -map 0:v:0 -c:v copy -field_order tt \
+        -movflags +faststart "$output_stage/fields.mov"
+    staged_video="$output_stage/fields.mov"
+fi
 # Mux only after video encoding so -frames:v cannot truncate the soundtrack.
 if [[ -n $AUDIO_FILE ]]; then
     audio_args=(-c:a copy)
@@ -966,6 +1004,7 @@ if [[ -n $AUDIO_FILE ]]; then
         samples=$(((total_frames * audio_rate + FPS / 2) / FPS))
         audio_args=(-af "apad=whole_len=$samples" -c:a "$audio_codec")
     fi
+    if [[ $PROFILE == err ]]; then audio_args+=(-field_order tt); fi
     muxed="$output_stage/with-audio.$container"
     ffmpeg -hide_banner -loglevel error -xerror -y -i "$staged_video" -i "$AUDIO_FILE" \
         -map 0:v:0 -map 1:a:0 -c:v copy "${audio_args[@]}" -movflags +faststart "$muxed" ||
@@ -984,6 +1023,16 @@ actual_frames=$(ffprobe -v error -select_streams v:0 -count_frames \
     -show_entries stream=nb_read_frames -of default=nw=1:nk=1 -- "$staged_video")
 [[ $actual_frames == "$total_frames" ]] ||
     die "The finished video contains $actual_frames frames; expected $total_frames."
+
+if [[ $PROFILE == err ]]; then
+    details=$(ffprobe -v error -select_streams v:0 -show_entries \
+        stream=codec_tag_string,width,height,pix_fmt,field_order,avg_frame_rate,color_space,color_transfer,color_primaries,sample_aspect_ratio,color_range \
+        -of default=nw=1 -- "$staged_video")
+    for expected in codec_tag_string=apcn width=1920 height=1080 pix_fmt=yuv422p10le field_order=tt \
+        avg_frame_rate=25/1 color_space=bt709 color_transfer=bt709 color_primaries=bt709 sample_aspect_ratio=1:1 color_range=tv; do
+        grep -Fxq "$expected" <<< "$details" || die "ERR output verification failed: expected $expected. $details"
+    done
+fi
 
 if ((OVERWRITE)); then
     mv -f -- "$staged_video" "$OUTPUT_FILE"

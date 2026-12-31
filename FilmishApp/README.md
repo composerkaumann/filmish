@@ -39,8 +39,23 @@ and keeps your original files. Every
 window action is also available from the native macOS menu bar, including
 removing the selected image from the slideshow.
 
+## Export profiles and soundtrack
+
+**None** is the default for digital displays. It keeps the original image dimensions.
 Use the Format picker to export H.264 video in MP4 (default) or QuickTime MOV.
 Switching formats preserves the output folder and file name stem.
+
+**ERR** is a working preset based on the supplied cultural announcement guide.
+Confirm the actual delivery requirements with ERR before submission. This preset
+requires 1920 × 1080 images and a maximum of 20 seconds. It outputs ProRes 422
+10-bit MOV at 25 fps, upper field first (50 fields/s), limited-range Rec. 709.
+Switching back to None restores the previous frame rate and container.
+
+Audio is optional. Add one stereo PCM WAV (16 or 24 bit) or AAC (.aac or .m4a)
+using Add Audio or Finder. ERR accepts only a 48 kHz 24-bit stereo WAV when audio
+is included. Audio begins at frame zero. Longer tracks block export. Shorter WAVs
+are padded with silence and shorter AAC tracks end early. No loudness adjustment
+is applied. Verify loudness and graphic safe areas separately.
 
 ## Versioning
 

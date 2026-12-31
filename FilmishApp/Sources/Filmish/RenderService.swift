@@ -6,6 +6,7 @@ struct RenderService {
     let images: [ImageInfo]
     let timeline: Timeline
     var soundtrack: Soundtrack? = nil
+    var profile: ExportProfile = .none
 
     // The worker accepts decimal seconds. Convert only after allocating whole frames.
     private func argument(_ frames: Int) -> String {
@@ -25,6 +26,7 @@ struct RenderService {
             "--output", outputURL.path,
             "--overwrite"
         ]
+        if profile == .err { arguments += ["--profile", "err"] }
         if let soundtrack { arguments += ["--audio", soundtrack.url.path] }
         for image in images {
             arguments += ["--image", image.url.path]

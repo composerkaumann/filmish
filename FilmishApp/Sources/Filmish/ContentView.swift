@@ -13,6 +13,7 @@ struct ContentView: View {
                     Group {
                         dependencySection
                         folderSection
+                        profileSection
                         optionsSection
                         fadeInSection
                         sameFadesSection
@@ -176,6 +177,25 @@ struct ContentView: View {
         }
     }
 
+    private var profileSection: some View {
+        HStack {
+            Picker("Export Profile", selection: Binding(get: { model.profile }, set: model.selectProfile)) {
+                ForEach(ExportProfile.allCases, id: \.self) { profile in
+                    Text(verbatim: profile.rawValue).tag(profile)
+                }
+            }
+            .frame(width: 215)
+            .accessibilityIdentifier("exportProfile")
+            if model.profile == .err {
+                Text("MOV · ProRes 422 · 10-bit · 1920 × 1080i50 TFF · Rec. 709 · Max 20 s")
+                    .font(.caption)
+            } else {
+                Text("Original image dimensions · H.264").font(.caption)
+            }
+            Spacer()
+        }
+    }
+
     private var optionsSection: some View {
         GroupBox("Video Options") {
             HStack(spacing: 10) {
@@ -201,6 +221,7 @@ struct ContentView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .disabled(model.profile == .err)
                 .accessibilityLabel("Frame rate")
                 .frame(minWidth: 184, maxWidth: 230)
                 Spacer()
@@ -262,6 +283,7 @@ struct ContentView: View {
             }
             .pickerStyle(.segmented)
             .frame(width: 180)
+            .disabled(model.profile == .err)
             Button("Choose Output…") { model.chooseOutputFile() }
             Text(model.outputURL?.path ?? "No output selected")
                 .lineLimit(1)
