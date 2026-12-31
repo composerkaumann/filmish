@@ -6,6 +6,7 @@ FPS=30
 OUTPUT_FILE="filmish.mp4"
 BATCH_MODE=0
 INPUT_DIR=''
+AUDIO_FILE=''
 BATCH_DURATION=''
 BATCH_TRANSITION='none'
 BATCH_TRANSITION_TIME=''
@@ -81,6 +82,7 @@ print_usage() {
         '                           Repeat once per image boundary for individual fades' \
         '  --fade-in SECONDS        Fade in from black (default duration in the UI: 1.0)' \
         '  --fade-out SECONDS       Fade out to black (default duration in the UI: 1.0)' \
+        '  --audio FILE             Optional stereo PCM WAV or AAC soundtrack' \
         '  --output FILE            Output MP4 or MOV path (default: filmish.mp4)' \
         '  --overwrite              Replace an existing output file' \
         '  --help                   Show this help'
@@ -94,6 +96,12 @@ parse_cli_args() {
     BATCH_MODE=1
     while (($# > 0)); do
         case "$1" in
+            --audio)
+                (($# >= 2)) && [[ -z $AUDIO_FILE && -n $2 ]] || die "Specify one audio file."
+                AUDIO_FILE=$2
+                [[ $AUDIO_FILE == /* ]] || AUDIO_FILE="$PWD/$AUDIO_FILE"
+                shift 2
+                ;;
             --input)
                 (($# >= 2)) || die "--input requires a directory."
                 INPUT_DIR=$2
@@ -585,6 +593,23 @@ else
 fi
 total_frames=$(seconds_to_frames "$total_seconds")
 ((total_frames > 0)) || die "Total duration is too short at $FPS fps."
+# Recheck the selected file in case it changed after the UI inspected it.
+if [[ -n $AUDIO_FILE ]]; then
+    [[ -f $AUDIO_FILE ]] || die "Soundtrack not found."
+    metadata=$(ffprobe -v error -select_streams a -show_entries stream=codec_name,sample_rate,channels,duration \
+        -of csv=p=0 -- "$AUDIO_FILE") || die "Cannot read soundtrack."
+    [[ $metadata != *$'\n'* ]] || die "Select exactly one audio stream."
+    IFS=, read -r audio_codec audio_rate channels audio_duration <<< "$metadata"
+    [[ $channels == 2 && $audio_rate =~ ^[0-9]+$ ]] || die "Stereo audio required."
+    case "$audio_codec" in
+        pcm_s16le|pcm_s24le|aac) ;;
+        *) die "Unsupported audio format." ;;
+    esac
+    is_positive_decimal "$audio_duration" || die "Invalid audio duration."
+    awk -v d="$audio_duration" -v n="$total_frames" -v fps="$FPS" 'BEGIN {exit (d > n/fps + 0.000001)}' ||
+        die "Soundtrack is longer than the video."
+fi
+
 image_count=${#images[@]}
 
 transition_names_by_boundary=()
@@ -932,6 +957,23 @@ else
         -frames:v "$total_frames" -r "$FPS" -an \
         -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
         -movflags +faststart "$staged_video"
+fi
+
+# Mux only after video encoding so -frames:v cannot truncate the soundtrack.
+if [[ -n $AUDIO_FILE ]]; then
+    audio_args=(-c:a copy)
+    if [[ $audio_codec != aac ]]; then
+        samples=$(((total_frames * audio_rate + FPS / 2) / FPS))
+        audio_args=(-af "apad=whole_len=$samples" -c:a "$audio_codec")
+    fi
+    muxed="$output_stage/with-audio.$container"
+    ffmpeg -hide_banner -loglevel error -xerror -y -i "$staged_video" -i "$AUDIO_FILE" \
+        -map 0:v:0 -map 1:a:0 -c:v copy "${audio_args[@]}" -movflags +faststart "$muxed" ||
+        die "Could not add soundtrack to video."
+    staged_video=$muxed
+    actual_audio=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels \
+        -of csv=p=0 -- "$staged_video")
+    [[ $actual_audio == "$audio_codec,$audio_rate,2" ]] || die "Soundtrack verification failed."
 fi
 
 if ((BATCH_MODE)); then

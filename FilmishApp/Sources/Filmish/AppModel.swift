@@ -20,6 +20,9 @@ enum VideoContainer: String, CaseIterable {
 
 @MainActor
 final class AppModel: ObservableObject {
+    @Published private(set) var soundtrack: Soundtrack?
+    @Published private(set) var readingAudio = false
+    @Published private(set) var audioError: String?
     @Published var inputFolder: URL?
     @Published var outputURL: URL?
     @Published var container: VideoContainer = .mp4 {
@@ -110,10 +113,49 @@ final class AppModel: ObservableObject {
         }
     }
 
+    var audioGap: Double? {
+        guard let soundtrack, case .success(let plan) = timeline else { return nil }
+        return Double(plan.totalFrames) / Double(plan.frameRate) - soundtrack.seconds
+    }
+
+    func chooseAudio() {
+        guard !isRendering, !readingAudio else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = ["wav", "m4a", "aac"].compactMap { UTType(filenameExtension: $0) }
+        panel.allowsMultipleSelection = false
+        panel.title = String(localized: "Choose Soundtrack")
+        panel.begin { [weak self] response in
+            guard response == .OK, let url = panel.url else { return }
+            Task { await self?.loadAudio(url) }
+        }
+    }
+
+    func loadAudio(_ url: URL) async {
+        guard !isRendering, !readingAudio else { return }
+        readingAudio = true
+        defer { readingAudio = false }
+        do {
+            soundtrack = try await Soundtrack.read(url)
+            audioError = nil
+            finishedOutput = nil
+        } catch {
+            audioError = error.localizedDescription
+        }
+    }
+
+    func removeAudio() {
+        guard !isRendering, !readingAudio else { return }
+        soundtrack = nil
+        audioError = nil
+        finishedOutput = nil
+    }
+
     var validationMessage: String? {
         if !dependenciesAvailable {
             return "\(missingDependencyNames) must be installed before creating a video."
         }
+        if readingAudio { return String(localized: "Checking soundtrack…") }
+        if let audioError { return audioError }
         if isScanning { return "Reading image dimensions…" }
         if images.isEmpty { return String(localized: "Add images or choose an image folder.") }
         if images.contains(where: { !$0.isReadable }) {
@@ -128,6 +170,9 @@ final class AppModel: ObservableObject {
         }
         if outputURL == nil { return String(localized: "Choose an output video file.") }
         if case .failure(let error) = timeline { return error.message }
+        if let gap = audioGap, gap < -0.000001 {
+            return String(localized: "The soundtrack is longer than the video. Shorten the audio before exporting.")
+        }
         return nil
     }
 
@@ -389,7 +434,7 @@ final class AppModel: ObservableObject {
 
         guard case .success(let plan) = timeline else { return }
         let service = RenderService(inputFolder: inputFolder, outputURL: outputURL,
-                                    images: images, timeline: plan)
+                                    images: images, timeline: plan, soundtrack: soundtrack)
         let process: Process
         let lines: AsyncStream<String>
         logText = ""

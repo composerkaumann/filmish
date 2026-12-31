@@ -19,6 +19,7 @@ struct ContentView: View {
                         ImageListView(compact: geometry.size.width < 1050)
                             .frame(height: max(245, geometry.size.height - 540))
                         fadeOutSection
+                        soundtrackSection
                         outputSection
                     }
                     .disabled(model.isRendering)
@@ -29,10 +30,21 @@ struct ContentView: View {
         }
         .contentShape(Rectangle())
         .dropDestination(for: URL.self) { urls, _ in
-            guard !model.isRendering, !model.isScanning, urls.contains(where: ImageScanner.supports) else {
-                return false
+            guard !model.isRendering, !model.isScanning, !model.readingAudio else { return false }
+            let audio = urls.filter(Soundtrack.supports)
+            let images = urls.filter(ImageScanner.supports)
+            guard audio.count <= 1 else {
+                model.errorMessage = String(localized: "Drop only one soundtrack at a time.")
+                return true
             }
-            Task { await model.addImages(urls) }
+            guard !images.isEmpty || !audio.isEmpty else {
+                model.errorMessage = String(localized: "Drop supported images or one stereo WAV, AAC or M4A file.")
+                return true
+            }
+            Task {
+                if let track = audio.first { await model.loadAudio(track) }
+                if !images.isEmpty { await model.addImages(images) }
+            }
             return true
         } isTargeted: { targeted in
             dropTargeted = targeted
@@ -207,6 +219,38 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
         }
         .disabled(!enabled)
+    }
+
+    private var soundtrackSection: some View {
+        GroupBox("Soundtrack (optional)") {
+            VStack(alignment: .leading) {
+                HStack {
+                    Button("Add Audio…") { model.chooseAudio() }
+                        .accessibilityIdentifier("addAudio")
+                    if let track = model.soundtrack {
+                        Text(track.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                            .help(track.url.path)
+                        Text("\(track.description) · Stereo · \(track.sampleRate, format: .number.grouping(.never)) Hz · \(track.seconds, format: .number.precision(.fractionLength(3))) s")
+                            .font(.caption).monospacedDigit()
+                    } else {
+                        Text("No audio selected").foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if model.soundtrack != nil || model.audioError != nil {
+                        Button("Remove") { model.removeAudio() }.accessibilityLabel("Remove soundtrack")
+                    }
+                }
+                if let gap = model.audioGap, gap > 0.000001, let track = model.soundtrack {
+                    Label {
+                        Text("Audio is \(gap, format: .number.precision(.fractionLength(3))) s shorter than the video.")
+                        if track.isAAC { Text("The track will end early.") }
+                        else { Text("Silence will be added at the end.") }
+                    } icon: { Image(systemName: "exclamationmark.triangle") }
+                    .font(.caption).foregroundStyle(.orange)
+                }
+            }
+            .disabled(model.readingAudio)
+        }
     }
 
     private var outputSection: some View {

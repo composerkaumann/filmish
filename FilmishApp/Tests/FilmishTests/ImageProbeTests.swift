@@ -567,3 +567,32 @@ struct ImageSelectionTests {
         }
     }
 }
+
+struct SoundtrackTests {
+    @Test @MainActor func soundtrackIsOptionalAndNeverExtendsVideo() async throws {
+        let model = AppModel()
+        let tool = try #require(ProcessRunner.ffmpegURL(named: "ffmpeg"))
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let setup = await ProcessRunner.runProbe(executable: tool, arguments: [
+            "-v", "error", "-f", "lavfi", "-i", "sine=duration=1:sample_rate=48000",
+            "-ac", "2", "-c:a", "pcm_s24le", file.path
+        ])
+        try #require(setup.status == 0)
+        #expect(model.soundtrack == nil)
+        model.images = [ImageInfo(name: "a.png", url: file, dimensions: "64×64", width: 64, height: 64, probeError: nil)]
+        model.outputURL = file.deletingPathExtension().appendingPathExtension("mov")
+        model.durationSeconds = 0.5
+        await model.loadAudio(file)
+        #expect(model.audioGap == -0.5)
+        #expect(!model.canRender)
+        model.durationSeconds = 1
+        #expect(model.canRender)
+        #expect(model.audioGap == 0)
+        model.durationSeconds = 2
+        #expect(model.audioGap == 1)
+        model.removeAudio()
+        #expect(model.soundtrack == nil)
+        #expect(model.canRender)
+    }
+}
