@@ -39,6 +39,9 @@ and keeps your original files. Every
 window action is also available from the native macOS menu bar, including
 removing the selected image from the slideshow.
 
+Use the Format picker to export H.264 video in MP4 (default) or QuickTime MOV.
+Switching formats preserves the output folder and file name stem.
+
 ## Versioning
 
 Every new user-facing packaged `Filmish.app` build increments the third version

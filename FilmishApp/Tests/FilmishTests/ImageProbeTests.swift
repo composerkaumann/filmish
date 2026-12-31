@@ -367,6 +367,16 @@ struct ReliabilityTests {
 }
 
 struct TimelineExportTests {
+    @Test @MainActor func switchContainer() {
+        let model = AppModel()
+        let original = URL(fileURLWithPath: "/tmp/my.movie.mp4")
+        model.outputURL = original
+        model.container = .mov
+        #expect(model.outputURL?.path == "/tmp/my.movie.mov")
+        model.container = .mp4
+        #expect(model.outputURL == original)
+    }
+
     @Test(arguments: [24, 25, 30], [true, false])
     func mixedTiming(frameRate: Int, withTransition: Bool) async throws {
         let manager = FileManager.default
@@ -397,25 +407,33 @@ struct TimelineExportTests {
         let remaining = 3 * frameRate - 2 * quarter - boundary - fixed
         #expect(plan.transitionFrames == [boundary, 0])
         #expect(plan.holdFrames == [fixed, (remaining + 1) / 2, remaining / 2])
-        let output = folder.appendingPathComponent("mixed.mp4")
-        let service = RenderService(inputFolder: folder, outputURL: output, images: images, timeline: plan)
-        let args = service.arguments(worker: worker)
-        let holds = args.indices.filter { args[$0] == "--hold-time" }.map { args[$0 + 1] }
-        try #require(holds.count == images.count)
-        for index in images.indices {
-            let seconds = try #require(Double(holds[index]))
-            #expect(TimelineCalculator.secondsDisplay(seconds) == plan.displayTime(at: index))
-        }
+        for container in VideoContainer.allCases {
+            let output = folder.appendingPathComponent("mixed.\(container.rawValue)")
+            let service = RenderService(inputFolder: folder, outputURL: output, images: images, timeline: plan)
+            let args = service.arguments(worker: worker)
+            let holds = args.indices.filter { args[$0] == "--hold-time" }.map { args[$0 + 1] }
+            try #require(holds.count == images.count)
+            for index in images.indices {
+                let seconds = try #require(Double(holds[index]))
+                #expect(TimelineCalculator.secondsDisplay(seconds) == plan.displayTime(at: index))
+            }
 
-        let (process, lines) = try service.start(worker: worker)
-        var log = ""
-        for await line in lines { log += line }
-        try #require(process.terminationStatus == 0, "\(log)")
-        let probe = await ProcessRunner.runProbe(executable: ffprobe, arguments: [
-            "-v", "error", "-count_frames", "-show_entries", "stream=nb_read_frames",
-            "-of", "csv=p=0", output.path
-        ])
-        #expect(probe.output.trimmingCharacters(in: .whitespacesAndNewlines) == String(plan.totalFrames))
+            let (process, lines) = try service.start(worker: worker)
+            var log = ""
+            for await line in lines { log += line }
+            try #require(process.terminationStatus == 0, "\(log)")
+            let probe = await ProcessRunner.runProbe(executable: ffprobe, arguments: [
+                "-v", "error", "-count_frames", "-show_entries", "stream=nb_read_frames",
+                "-of", "csv=p=0", output.path
+            ])
+            #expect(probe.output.trimmingCharacters(in: .whitespacesAndNewlines) == String(plan.totalFrames))
+            let brand = await ProcessRunner.runProbe(executable: ffprobe, arguments: [
+                "-v", "error", "-show_entries", "format_tags=major_brand", "-of", "csv=p=0", output.path
+            ])
+            try #require(brand.status == 0)
+            let identifier = brand.output.trimmingCharacters(in: .whitespacesAndNewlines)
+            #expect(identifier == (container == .mov ? "qt" : "isom"))
+        }
     }
 }
 

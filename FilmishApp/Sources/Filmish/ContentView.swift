@@ -211,6 +211,13 @@ struct ContentView: View {
 
     private var outputSection: some View {
         HStack {
+            Picker("Format", selection: $model.container) {
+                ForEach(VideoContainer.allCases, id: \.self) { container in
+                    Text(verbatim: container.rawValue.uppercased()).tag(container)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 180)
             Button("Choose Output…") { model.chooseOutputFile() }
             Text(model.outputURL?.path ?? "No output selected")
                 .lineLimit(1)

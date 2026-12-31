@@ -3,10 +3,32 @@ import UniformTypeIdentifiers
 import SwiftUI
 import Foundation
 
+enum VideoContainer: String, CaseIterable {
+    case mp4, mov
+
+    var contentType: UTType { self == .mov ? .quickTimeMovie : .mpeg4Movie }
+    var defaultName: String { "filmish.\(rawValue)" }
+    var createTitle: LocalizedStringKey { self == .mov ? "Create MOV" : "Create MP4" }
+
+    func destination(for url: URL) -> URL {
+        let ext = url.pathExtension.lowercased()
+        if ext == rawValue { return url }
+        let base = VideoContainer(rawValue: ext) == nil ? url : url.deletingPathExtension()
+        return base.appendingPathExtension(rawValue)
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     @Published var inputFolder: URL?
     @Published var outputURL: URL?
+    @Published var container: VideoContainer = .mp4 {
+        didSet {
+            guard oldValue != container else { return }
+            if let outputURL { self.outputURL = container.destination(for: outputURL) }
+            finishedOutput = nil
+        }
+    }
     @Published var images: [ImageInfo] = [] {
         didSet { cachedTimeline = nil }
     }
@@ -104,7 +126,7 @@ final class AppModel: ObservableObject {
            (width % 2 != 0 || height % 2 != 0) {
             return "Image width and height must both be even for yuv420p video."
         }
-        if outputURL == nil { return "Choose an output MP4 file." }
+        if outputURL == nil { return String(localized: "Choose an output video file.") }
         if case .failure(let error) = timeline { return error.message }
         return nil
     }
@@ -148,7 +170,7 @@ final class AppModel: ObservableObject {
                 self.individualFilesOnly = false
                 self.selectedImageID = nil
                 self.inputFolder = url
-                self.outputURL = url.appendingPathComponent("filmish.mp4")
+                self.outputURL = url.appendingPathComponent(self.container.defaultName)
                 self.finishedOutput = nil
                 self.images = []
                 await self.scanImages(in: url, preservingCurrentOrder: false)
@@ -196,7 +218,7 @@ final class AppModel: ObservableObject {
                 individualFilesOnly = true
                 inputFolder = first.deletingLastPathComponent()
             }
-            if outputURL == nil { outputURL = inputFolder?.appendingPathComponent("filmish.mp4") }
+            if outputURL == nil { outputURL = inputFolder?.appendingPathComponent(container.defaultName) }
             images.append(contentsOf: added)
             if sameFadesEnabled { synchronizeFadeSettings() }
             finishedOutput = nil
@@ -220,17 +242,17 @@ final class AppModel: ObservableObject {
     func chooseOutputFile() {
         guard !isRendering else { return }
         let panel = NSSavePanel()
-        panel.title = "Choose Output MP4"
+        panel.title = String(localized: "Choose Output Video")
         panel.prompt = "Choose"
-        panel.allowedContentTypes = [.mpeg4Movie]
+        panel.allowedContentTypes = [container.contentType]
         panel.canCreateDirectories = true
-        panel.nameFieldStringValue = outputURL?.lastPathComponent ?? "filmish.mp4"
+        panel.nameFieldStringValue = outputURL?.lastPathComponent ?? container.defaultName
         panel.directoryURL = outputURL?.deletingLastPathComponent() ?? inputFolder
         panel.begin { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 guard let self, !self.isRendering else { return }
-                self.outputURL = url.pathExtension.lowercased() == "mp4" ? url : url.appendingPathExtension("mp4")
+                self.outputURL = self.container.destination(for: url)
                 self.finishedOutput = nil
             }
         }
@@ -414,13 +436,13 @@ final class AppModel: ObservableObject {
     }
 
     func consumeOutput(_ line: String, totalFrames: Int) {
-        // Reserve the final 5% for verification and publication of the MP4.
+        // Reserve the final 5% for verification and publication of the video.
         if line.hasPrefix("frame="), renderStage == .encoding, totalFrames > 0,
            let frame = Int(line.dropFirst(6).trimmingCharacters(in: .whitespacesAndNewlines)) {
             progress = max(progress, min(0.95, 0.4 + 0.55 * Double(frame) / Double(totalFrames)))
             return
         }
-        if line.hasPrefix("Encoding final MP4...") {
+        if line.hasPrefix("Encoding final ") {
             renderStage = .encoding
             progress = 0.4
         } else if line.hasPrefix("Verifying output...") {

@@ -81,7 +81,7 @@ print_usage() {
         '                           Repeat once per image boundary for individual fades' \
         '  --fade-in SECONDS        Fade in from black (default duration in the UI: 1.0)' \
         '  --fade-out SECONDS       Fade out to black (default duration in the UI: 1.0)' \
-        '  --output FILE            Output MP4 path (default: filmish.mp4)' \
+        '  --output FILE            Output MP4 or MOV path (default: filmish.mp4)' \
         '  --overwrite              Replace an existing output file' \
         '  --help                   Show this help'
 }
@@ -259,7 +259,7 @@ read_total_seconds() {
     local value attempt message
 
     for ((attempt = 1; attempt <= 3; attempt++)); do
-        printf '\nTotal MP4 duration in seconds (for example, 10 or 10.5): '
+        printf '\nTotal video duration in seconds (for example, 10 or 10.5): '
         IFS= read -r value || die "Input was interrupted."
         if [[ $value =~ ^([0-9]+([.][0-9]*)?|[.][0-9]+)$ ]] &&
             awk -v value="$value" 'BEGIN { exit !(value > 0) }'; then
@@ -817,7 +817,12 @@ trap 'exit 130' HUP INT TERM
 [[ ! -d $OUTPUT_FILE ]] || die "Output must be a file."
 # Stage on the destination filesystem so publication is a single rename.
 output_stage=$(mktemp -d "$(dirname -- "$OUTPUT_FILE")/.filmish.XXXXXXXX")
-staged_video="$output_stage/video.mp4"
+# FFmpeg chooses the muxer from the staged file extension.
+case "$OUTPUT_FILE" in
+    *.[Mm][Oo][Vv]) container=mov ;;
+    *) container=mp4 ;;
+esac
+staged_video="$output_stage/video.$container"
 
 printf 'Preparing image clips...\n'
 # Store a single lossless frame per still. Hard cuts use a sequential concat
@@ -855,7 +860,11 @@ if [[ ${FILMISH_PROGRESS:-} == 1 ]]; then
     progress_args=(-progress pipe:1 -nostats)
 fi
 if ((BATCH_MODE)); then
-    printf 'Encoding final MP4...\n'
+    if [[ $container == mov ]]; then
+        printf 'Encoding final MOV...\n'
+    else
+        printf 'Encoding final MP4...\n'
+    fi
 fi
 if ((all_transition_frames == 0)); then
     # The last timestamp closes the last still's display interval.

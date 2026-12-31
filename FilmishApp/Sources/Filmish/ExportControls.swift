@@ -66,7 +66,7 @@ struct ExportControls: View {
                 Button("Cancel", role: .destructive) { model.cancelRendering() }
                     .disabled(model.isCancelling)
             }
-            Button("Create MP4") { model.render() }
+            Button(model.container.createTitle) { model.render() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.canRender)

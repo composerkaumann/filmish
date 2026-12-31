@@ -57,7 +57,7 @@ struct FilmishApplication: App {
                 .disabled(model.selectedImageID == nil || model.isRendering)
             }
             CommandMenu("Render") {
-                Button("Create MP4") { model.render() }
+                Button(model.container.createTitle) { model.render() }
                     .keyboardShortcut(.return, modifiers: [.command])
                     .disabled(!model.canRender)
                 Button("Cancel") { model.cancelRendering() }
@@ -84,7 +84,7 @@ struct FilmishApplication: App {
         paragraphStyle.lineSpacing = 3
 
         let credits = NSAttributedString(
-            string: "Filmish — technically a movie, probably.\n\nA friendly GUI for FFmpeg, built with vibe coding and ChatGPT by Tõnis Kaumann — who knows absolutely nothing about programming. Somehow, that did not stop the app from working.\n\nTurn your images into frame-accurate MP4 slideshows, arrange them by dragging, and add transitions and fades without touching the Terminal.",
+            string: "Filmish — technically a movie, probably.\n\nA friendly GUI for FFmpeg, built with vibe coding and ChatGPT by Tõnis Kaumann — who knows absolutely nothing about programming. Somehow, that did not stop the app from working.\n\nTurn your images into frame-accurate MP4 or MOV slideshows, arrange them by dragging, and add transitions and fades without touching the Terminal.",
             attributes: [
                 .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
                 .foregroundColor: NSColor.secondaryLabelColor,
